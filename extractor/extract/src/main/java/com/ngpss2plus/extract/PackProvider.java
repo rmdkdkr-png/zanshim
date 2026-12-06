@@ -1,0 +1,73 @@
+package com.ngpss2plus.extract;
+
+import android.content.ContentProvider;
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.provider.OpenableColumns;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 만든 팩 하나(캐시의 ngpss2plus-pack.zip)만 읽기 전용으로 내주는 제공자.
+ * exported=false · grantUriPermissions=true — 이 앱이 인텐트로 읽기 허락을 준 앱(NGP SS2 Plus)만 읽는다.
+ */
+public final class PackProvider extends ContentProvider {
+    public static final String AUTHORITY = "com.ngpss2plus.extract.files";
+
+    public static Uri uri() {
+        return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(PackFile.NAME).build();
+    }
+
+    public static File file(Context context) {
+        return new File(new File(context.getCacheDir(), "pack"), PackFile.NAME);
+    }
+
+    @Override public boolean onCreate() { return true; }
+
+    private boolean ours(Uri uri) {
+        List<String> seg = uri.getPathSegments();
+        return seg.size() == 1 && PackFile.NAME.equals(seg.get(0));
+    }
+
+    private File target(Uri uri) throws FileNotFoundException {
+        File f = ours(uri) ? file(getContext()) : null;
+        if (f == null || !f.isFile()) throw new FileNotFoundException(uri.toString());
+        return f;
+    }
+
+    @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+        if (!"r".equals(mode)) throw new SecurityException("read only");
+        return ParcelFileDescriptor.open(target(uri), ParcelFileDescriptor.MODE_READ_ONLY);
+    }
+
+    @Override public Cursor query(Uri uri, String[] projection, String selection, String[] args, String sort) {
+        File f;
+        try { f = target(uri); } catch (FileNotFoundException e) { return null; }
+        String[] want = projection != null ? projection : new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
+        List<String> cols = new ArrayList<>();
+        List<Object> row = new ArrayList<>();
+        for (String c : want) {
+            if (OpenableColumns.DISPLAY_NAME.equals(c)) { cols.add(c); row.add(PackFile.NAME); }
+            else if (OpenableColumns.SIZE.equals(c)) { cols.add(c); row.add(f.length()); }
+        }
+        MatrixCursor cursor = new MatrixCursor(cols.toArray(new String[0]), 1);
+        cursor.addRow(row.toArray());
+        return cursor;
+    }
+
+    @Override public String getType(Uri uri) { return ours(uri) ? PackFile.MIME : null; }
+
+    @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException(); }
+
+    @Override public int delete(Uri uri, String selection, String[] args) { throw new UnsupportedOperationException(); }
+
+    @Override public int update(Uri uri, ContentValues values, String selection, String[] args) {
+        throw new UnsupportedOperationException();
+    }
+}

@@ -1,0 +1,26 @@
+NGP SS2 Plus 추출 — 오픈 소스 고지 (Open source notices)
+==========================================================
+
+이 앱은 GNU General Public License 2.0 또는 그 뒤 판(GPL-2.0-or-later)으로 배포합니다. 전문: 아래 GPL-2.0.
+대응 소스는 NGP SS2 Plus 소스와 함께 공개합니다(PocketCore/extract).
+This app is distributed under the GNU General Public License, version 2 or (at your option) any later version.
+Copyright (C) 2026 NGP SS2 Plus contributors
+
+이 앱에는 게임 롬이나 롬에서 뽑은 자료가 들어 있지 않습니다. 사용자가 고른 폴더의 원본 롬을 이 폰 안에서만 읽어
+NGP SS2 Plus 용 팩을 만듭니다. 롬은 밖으로 보내지 않습니다.
+비공식 팬 제작물이며 SNK 와 관계가 없습니다. SAMURAI SHODOWN · NEOGEO POCKET COLOR 등은 SNK CORPORATION 의 상표입니다.
+
+------------------------------------------------------------------
+- 이 앱 자체(팩 만들기·화면·아이콘) — Copyright (C) 2026 NGP SS2 Plus contributors — GPL-2.0-or-later
+- 압축 읽기(Archives.java — NGP SS2 Plus 와 같은 소스 파일) — GPL-2.0-or-later
+  zip 은 Java 표준 라이브러리로 읽고, 7z(LZMA · LZMA2 · 무압축)는 라이브러리 없이 직접 읽습니다.
+  LZMA 풀기는 LZMA SDK 의 참조 디코더 LzmaSpec(Igor Pavlov, 공개 도메인 · public domain)을 옮긴 것입니다.
+- 원본 롬 확인 표(RomIdentity.java — NGP SS2 Plus 와 같은 소스 파일) — GPL-2.0-or-later
+- Z80 CPU 에뮬레이션(곡 만들기, song/Z80.java) — fuse 의 Z80 코어(C)를 자바로 옮겨 고친 것 — GPL-2.0-or-later
+  원 저작권: Copyright (c) 1999-2003 Philip Kendall(z80.c · z80.h · opcodes_base.c · z80_cb.c · z80_ddfd.c · z80_ddfdcb.c · z80_ed.c)
+  · Copyright (c) 1999-2005 Philip Kendall, Witold Filipczyk(z80_ops.c) · Copyright (c) 1999-2011 Philip Kendall(z80_macros.h)
+  옮긴 판: Copyright (C) 2026 NGP SS2 Plus contributors
+- 곡 만들기의 YM2610 소리 칩 · Ogg Vorbis 인코더(song/) — Copyright (C) 2026 NGP SS2 Plus contributors — GPL-2.0-or-later
+  칩 문서와 Vorbis I 명세를 보고 짠 것입니다. 문서에 없는 칩 동작 몇 가지(출력 크기 · 지연 · ADPCM 끝 규칙 · ADPCM-A 속도·음량 곡선 ·
+  LFO 모양 등)는 다른 에뮬레이터를 실행 파일로만 돌려 그 출력에 맞췄습니다(그 소스는 보지 않았습니다).
+  libvorbis · MAME · FBNeo 의 코드는 들어 있지 않습니다.

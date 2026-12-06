@@ -1,0 +1,9 @@
+--- a/ss2wide_motion.inc
++++ b/ss2wide_motion.inc
+@@ -77,2 +77,6 @@
+    SS2WM_WORD(0x21e020, 8, SS2WM_FIRST_X), SS2WM_WORD(0x21e026, 152, SS2WM_LAST_X),
++   /* The airborne wall kick accepts the two pixels inside either fighter
++    * limit. Its register comparisons use signed world X against camera + offset. */
++   SS2WM_WORD(0x22864e, 10, SS2WM_FIRST_X + 2),
++   SS2WM_WORD(0x228652, 150, SS2WM_LAST_X - 2),
+    /* The hit script loops until the victim reaches a wall. Compare signed
