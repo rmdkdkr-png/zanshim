@@ -1,34 +1,17 @@
 # 잔심
 
-잔심은 네오지오 포켓 컬러판 《Samurai Shodown! 2》를 안드로이드에서 한글로 즐기는 비공식 팬 프로젝트입니다. R35에서는 원작 캐릭터에 채색을 입혔고, 16:9로 넓어진 무대에서 일반 대전과 리그를 플레이할 수 있습니다.
+네오지오 포켓 컬러판 《Samurai Shodown! 2》를 안드로이드에서 즐기는 무료 팬 프로젝트입니다. R36에서 한글, 15인 채색, 16:9 무대, 일반 대전과 리그를 지원합니다.
 
-**첫 안드로이드 배포 후보는 R35입니다.** 현재 공개된 자료는 추출기 소스, 삼각점프 수정 패치, 설치 안내와 라이선스입니다. 본앱과 모션팩은 공개 배포를 준비하고 있습니다. [첫 릴리즈 안내](docs/first-release.md)
+**게임을 시작하려면 잔심 본앱과 직접 보유한 포켓 컬러판 원본이 필요합니다.** 원본이 있는 폴더를 선택하면 기본 채색까지 바로 적용됩니다. [처음 설치하기 · 지원하는 원본 확인](docs/first-release.md)
 
-| 파일 | 용도 | 언제 필요한가요? |
-| --- | --- | --- |
-| 잔심 R35 본앱 APK | ARM64 안드로이드용 플레이어. 한글과 기본 채색을 포함합니다. | 게임을 할 때 |
-| NGP SS2 Plus 추출 1.6 APK | 사용자가 보유한 아케이드 ROM에서 추가 자료를 만듭니다. R35에서는 저장한 ZIP의 사쇼 2·4 음성·효과음을 읽습니다. | 추가 음성·효과음을 쓸 때 |
-| 경량 모션팩 `Zanshim-Motion-98.zmp` | 캐릭터 동작에 추가 모션을 적용합니다. 등록한 뒤에도 시작 전에 로딩을 끌 수 있습니다. | 추가 모션을 쓸 때 |
-
-## 처음 시작하기
-
-1. 잔심 본앱에서 **시작**을 누르고 직접 보유한 포켓 컬러판 원본이 있는 폴더를 선택합니다. 원본 게임 파일은 사용자가 준비합니다.
-2. 대전을 시작하면 기본 채색이 바로 적용됩니다. 모션팩 없이도 플레이할 수 있습니다.
-3. 추출기를 쓸 때는 추출기에서 **파일로 저장**을 눌러 `ngpss2plus-pack.zip`으로 저장하고 잔심에서 해당 파일을 엽니다. 추출기의 **NGP SS2 Plus로 보내기**는 구형 본앱에 연결됩니다.
-
-## 지원하는 원본 게임
-
-**Samurai Shodown! 2 — Pocket Fighting Series (World, 영어·일본어)**. 압축을 푼 파일을 기준으로 비교하세요. 앱에서도 **설정 → 게임 자료·정보 → 필요 ROM 정보**에서 확인할 수 있습니다.
-
-| 항목 | 값 |
+| 파일 | 용도 |
 | --- | --- |
-| 크기 | 2,097,152바이트 |
-| CRC32 | `4F7FB156` |
-| MD5 | `8d6a36acd3b171970d87d2fca6796a4a` |
-| SHA-1 | `2ec4da369d3b91af15defa64429bd9daac7ee9b5` |
+| [잔심 본앱 APK](https://github.com/rmdkdkr-png/zanshim/releases/download/r36/zanshim-r36-arm64.apk) | ARM64 안드로이드에서 플레이 |
+| [추출앱 APK](https://github.com/rmdkdkr-png/zanshim/releases/download/r36/ngpss2plus-extract-7.apk) | 선택 사항. 보유한 사쇼 2·4 아케이드 ROM에서 음성과 효과음 추출 |
+| [경량 모션팩](https://github.com/rmdkdkr-png/zanshim/releases/download/r36/Zanshim-Motion-98.zmp) | 선택 사항. 기본 동작 사이에 중간 자세 추가 |
 
-같은 카트리지의 크기와 체크섬을 공개 목록에서 대조할 수 있습니다. [MAME 카트리지 목록](https://github.com/mamedev/mame/blob/ccc8b7dcbe95d5ee34cf2a45fa625e6edc1601eb/hash/ngpc.xml#L1373-L1381) · [No-Intro 데이터 사본](https://github.com/libretro-mirrors/nointro-db/blob/9a272e439adaeeaaa60943f73b417e0c391116dc/SNK%20-%20Neo%20Geo%20Pocket%20Color.dat#L590-L593)
+공개 시험판의 변경점과 알려진 현상은 첫 릴리즈에 기록했습니다. [잔심 R36 릴리즈](https://github.com/rmdkdkr-png/zanshim/releases/tag/r36)
 
-## 소스와 고지
+## 소스와 제작 출처
 
-추출기 1.6의 전체 소스와 빌드 방법은 저장소에서 바로 읽을 수 있습니다. 본앱용으로는 R34에서 R35로 바뀐 삼각점프 판정 패치를 공개합니다. [추출기 소스와 빌드 방법](extractor/README.md) · [R35 삼각점프 소스 패치](patches/r35-wide-wall-jump.patch) · [구성요소별 라이선스](THIRD_PARTY_NOTICES.md)
+본앱의 Java, 에뮬레이션 코어, 화면·입력 처리, Android 리소스와 전체 빌드 스크립트는 APK와 같은 릴리즈에서 받을 수 있습니다. 추출기 소스는 저장소에서 바로 열람할 수 있습니다. [본앱 전체 대응 소스](https://github.com/rmdkdkr-png/zanshim/releases/download/r36/zanshim-r36-player-source.zip) · [추출기 소스](extractor/) · [구성요소별 고지](THIRD_PARTY_NOTICES.md)

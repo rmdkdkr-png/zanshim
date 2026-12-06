@@ -1,21 +1,23 @@
-# 잔심 첫 안드로이드 배포 후보 · R35
+# 잔심 R36 · 첫 공개 시험판
 
-포켓 컬러판 《Samurai Shodown! 2》를 한글과 캐릭터 채색, 16:9 무대로 즐길 수 있는 잔심의 첫 배포 후보입니다. 게임을 시작하면 채색이 바로 적용됩니다. 일반 대전과 리그 모두 경량 모션팩을 선택 사항으로 둡니다.
+네오지오 포켓 컬러판 《Samurai Shodown! 2》를 안드로이드에서 한글과 15인 채색으로 즐길 수 있습니다. 기본 화면은 16:9입니다. 일반 대전과 리그를 지원합니다.
 
-### 설치와 선택 파일
+| 받을 파일 | 쓰는 방법 |
+| --- | --- |
+| [① 잔심 본앱 APK](https://github.com/rmdkdkr-png/zanshim/releases/download/r36/zanshim-r36-arm64.apk) | 64비트 ARM 안드로이드에 설치합니다. 직접 보유한 포켓 컬러 원본이 있는 폴더를 선택하고 시작하면 한글과 채색이 적용됩니다. |
+| [② 추출앱 1.6 APK](https://github.com/rmdkdkr-png/zanshim/releases/download/r36/ngpss2plus-extract-7.apk) | 아케이드 음성·효과음이 필요할 때 설치합니다. 직접 보유한 사쇼 2 또는 4의 아케이드 ROM을 열고 **파일로 저장**을 선택합니다. 잔심의 **설정 → 롬·팩 선택 → 파일 선택**에서 `ngpss2plus-pack.zip`을 엽니다. |
+| [③ 경량 모션팩](https://github.com/rmdkdkr-png/zanshim/releases/download/r36/Zanshim-Motion-98.zmp) | 동작 사이에 중간 자세를 더합니다. 파일을 등록하고 게임 시작 전에 체크를 켜거나 끌 수 있습니다. 기본 채색은 양쪽 모두 작동합니다. |
 
-| 파일 | 사용 방법 | 공개 준비 상태 |
-| --- | --- | --- |
-| **잔심 본앱** `zanshim-r35-arm64.apk` | ARM64 안드로이드에서 설치한 뒤 보유한 포켓 컬러 원본이 있는 폴더를 선택합니다. | 빌드와 대응 소스를 대조했습니다. 내장 게임 그림과 음원 변환 코드의 배포 조건을 확인 중입니다. |
-| **추출앱** `ngpss2plus-extract-7.apk` (1.6) | 아케이드 음성·효과음을 쓰려면 추출 후 **파일로 저장**을 누르고 잔심에서 `ngpss2plus-pack.zip`을 엽니다. | 서명을 제외한 APK 항목 9개가 소스 재빌드와 일치했습니다. 대응 소스를 공개했습니다. |
-| **경량 모션팩** `Zanshim-Motion-98.zmp` | 별도로 등록하고 시작 화면에서 로딩 여부를 정합니다. | 팩 내용은 영역·앞뒤 자세 선택·이동값 등으로 확인했습니다. 색과 도트는 실행 중인 게임에서 읽습니다. |
+### 원본 게임 확인
 
-추출기 1.6이 만드는 자료 중 R35에서 이 ZIP을 통해 읽는 범위는 사쇼 2·4 음성·효과음입니다. Android 15 에뮬레이터에서 추출기로 두 ROM을 읽고 다운로드 폴더에 ZIP을 저장한 뒤, R35의 **설정 → 롬·팩 선택 → 파일 선택**으로 열었습니다. WAV 153개가 설치됐고 별도로 재생 경로 157개를 대조했습니다. 무대·BGM·EX 팩 전체를 R35로 가져오는 기능은 지원하지 않습니다.
+포켓 컬러판 **Samurai Shodown! 2 — Pocket Fighting Series (World)**의 압축을 푼 크기는 2,097,152바이트, CRC32는 `4F7FB156`, SHA-1은 `2ec4da369d3b91af15defa64429bd9daac7ee9b5`입니다. [MAME 카트리지 목록](https://github.com/mamedev/mame/blob/ccc8b7dcbe95d5ee34cf2a45fa625e6edc1601eb/hash/ngpc.xml#L1373-L1381)
 
-### 대전에서 바뀐 점
+### 이번 판에서 바뀐 점
 
-16:9 확장 구역 한가운데서도 삼각점프가 나가던 문제를 고쳤습니다. 한조와 갈포드로 양쪽 끝을 확인했습니다. 캐릭터의 이동 한계에서 안쪽 2도트까지는 벽을 찰 수 있고, 3도트부터는 일반 점프가 나옵니다. 기존 화면 비율로 같은 입력을 재생한 3,060프레임의 영상과 게임 메모리는 R34와 일치했습니다.
+- 쥬베이의 대기 자세와 칼끝, 15명의 캐릭터 채색, 후지산 무대의 와이드 배경이 사용자가 넣은 ROM에서 원작 도트를 읽습니다.
+- 제로 스페셜 아케이드 ZIP의 추가 무대 BGM 재생에는 BSD 라이선스의 음원 변환 코드를 사용합니다. 실제 ZIP에서 서로 다른 아홉 곡의 첫 1초를 이전판과 대조해 출력이 같음을 확인했습니다.
+- 리그에서 시간 종료와 분노폭발이 겹칠 때 불기둥이 옛 화면 경계에서 잘리던 경우를 수정했습니다. 와이드 무대에서 삼각점프는 양쪽 벽에 붙어 발동합니다.
 
-안드로이드 에뮬레이터에서는 R34 위에 R35를 설치해 저장 상태 복귀와 삼각점프를 확인했습니다. ARM64 실물폰에서의 최종 확인은 남아 있습니다.
+ARM64 APK 서명과 소스 빌드를 대조했습니다. 설치와 대전 실행은 x86_64 안드로이드 에뮬레이터에서 확인했습니다. ARM64 실물폰 검증은 남아 있습니다. 갈포드 모즈오토시의 분홍·초록 점멸 제보는 아직 같은 장면에서 재현하지 못했습니다.
 
-본앱 후보의 SHA-256은 `e16a01ff8020baf8593038f982b27cc259f385135e4f16355fee5800d42f882b`입니다. 추출기와 본앱의 설치 방법, 원본 카트리지 체크섬, 구성요소별 출처는 저장소에서 바로 확인할 수 있습니다. [시작 안내](https://github.com/rmdkdkr-png/zanshim#readme) · [추출기 소스](https://github.com/rmdkdkr-png/zanshim/tree/main/extractor) · [라이선스와 출처](https://github.com/rmdkdkr-png/zanshim/blob/main/THIRD_PARTY_NOTICES.md)
+[본앱 전체 대응 소스와 빌드 스크립트](https://github.com/rmdkdkr-png/zanshim/releases/download/r36/zanshim-r36-player-source.zip) · [추출기 대응 소스](https://github.com/rmdkdkr-png/zanshim/tree/main/extractor) · [라이선스와 제작 출처](https://github.com/rmdkdkr-png/zanshim/blob/main/THIRD_PARTY_NOTICES.md)

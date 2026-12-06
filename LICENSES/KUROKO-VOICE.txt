@@ -1,0 +1,6 @@
+쿠로코 한국어 호명 · elevenlabs.io
+
+아수라, 유가, 모로즈미 타이잔, 시키의 한국어 호명은 잔심 프로젝트가 ElevenLabs로 생성한 음성입니다. 배포용 파일은 44.1 kHz, 16비트 모노 WAV입니다.
+
+ElevenLabs 생성 콘텐츠 공개 안내
+https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform
