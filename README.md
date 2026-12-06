@@ -9,7 +9,7 @@
 | 다운로드 | 용도 |
 | --- | --- |
 | [잔심 R37 본앱 APK](https://github.com/rmdkdkr-png/zanshim/releases/download/r37/zanshim-r37-arm64.apk) | ARM64 안드로이드에서 플레이 |
-| [추출앱 1.8 APK](https://github.com/rmdkdkr-png/zanshim/releases/download/r37/ngpss2plus-extract-9.apk) | 선택 사항. 아케이드 5작품의 무대·BGM 등록, 사쇼 II·IV의 대전 음성·효과음 가져오기 |
+| [추출앱 1.9 APK](https://github.com/rmdkdkr-png/zanshim/releases/download/r37/ngpss2plus-extract-10.apk) | 선택 사항. 잔심의 아케이드 5작품 무대·BGM 등록, II·IV 소리팩과 NGP SS2 Plus용 전체팩 제작 |
 | [경량 모션팩](https://github.com/rmdkdkr-png/zanshim/releases/download/r37/Zanshim-Motion-98.zmp) | 선택 사항. 기본 동작 사이에 중간 자세 추가 |
 
 [R37 릴리즈](https://github.com/rmdkdkr-png/zanshim/releases/tag/r37) · [본앱 전체 대응 소스](https://github.com/rmdkdkr-png/zanshim/releases/download/r37/zanshim-r37-player-source.zip) · [추출앱 소스와 빌드 방법](extractor/) · [구성요소별 고지](THIRD_PARTY_NOTICES.md)

@@ -141,6 +141,17 @@ public final class PackFile {
         write(out, items);
     }
 
+    static void writeSavedSounds(File full, OutputStream out) throws IOException {
+        List<Item> items = new ArrayList<>();
+        try (ZipFile zip = new ZipFile(full, StandardCharsets.ISO_8859_1)) {
+            for (String id : SndPacks.IDS)
+                for (SndPacks.Out saved : SndPacks.readSaved(zip, id))
+                    items.add(new Item(id, saved.path, saved.data));
+        }
+        if (items.isEmpty()) throw new IOException("No prepared sounds");
+        write(out, items);
+    }
+
     /** 팩 파일들로 팩 zip 을 out 에 쓴다(manifest.json 먼저 · 팩 차례 고정 · STORED · 고정 시각). out 은 닫지 않는다.
      *  파일 항목은 두 번 읽는다 — 먼저 CRC32 · 길이 · sha256 을 재서 Item 과 맞춰 보고(STORED 는 머리에 CRC32 가 먼저 온다),
      *  다음에 흘려 쓰며 길이 · CRC32 를 다시 맞춰 본다. 다르면 IOException. 메모리에 올리는 것은 버퍼뿐이다. */
@@ -362,9 +373,14 @@ public final class PackFile {
      *  곡 팩은 songDir(임시 폴더, null 이면 곡 팩을 만들지 않음)에 곡 파일을 쓰고, 자리가 모자란 곡 팩은 건너뛴다(m.noSpace).
      *  cancel 이 true 가 되면 팩 사이 · 곡 사이에서 CancellationException(만든 곡 파일은 songDir 에 남을 수 있다). */
     public static Made make(RomFinder finder, Progress p, File songDir, BooleanSupplier cancel) {
+        return make(finder, p, songDir, cancel, false);
+    }
+
+    /** A standalone sound pack uses the same scan and the same recipe as the full pack. */
+    public static Made make(RomFinder finder, Progress p, File songDir, BooleanSupplier cancel, boolean soundsOnly) {
         final Cancel stop = () -> cancel != null && cancel.getAsBoolean();
         Made m = new Made();
-        if (finder.done()) {
+        if (!soundsOnly && finder.done()) {
             stopIf(stop);
             if (p != null) p.step(EX, 0, 0);
             try {
@@ -377,7 +393,7 @@ public final class PackFile {
             }
         }
         java.util.Map<Integer, byte[]> parts = finder.parts();
-        for (final String id : finder.packs()) {
+        for (final String id : soundsOnly ? SndPacks.IDS : RomFinder.NEO_PACKS) {
             if (!finder.ready(id) || id.startsWith("song-")) continue;   /* 곡 팩은 아래에서 */
             stopIf(stop);
             try {
@@ -398,6 +414,7 @@ public final class PackFile {
                 m.failed.add(id);
             }
         }
+        if (soundsOnly) return m;
         for (String id : SongPacks.IDS) {
             if (songDir == null || !finder.ready(id)) continue;
             stopIf(stop);

@@ -110,7 +110,7 @@ public final class PhoneScan {
             return;
         }
         if (size > MAX_ARCHIVE || !finder.needsArchive(name)) return;   /* 볼 것이 남지 않은 압축은 열지 않는다 */
-        if (finder.shortSounds() && arcadeHit != null) {
+        if (arcadeHit != null && name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
             int index = RomFinder.arcadeSet(f);
             if (index >= 0) {
                 arcadeHit.found(index, f);

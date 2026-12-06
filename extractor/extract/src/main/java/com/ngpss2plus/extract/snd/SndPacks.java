@@ -6,6 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.CRC32;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.io.DataInputStream;
+import java.io.IOException;
 
 /**
  * 짧은 소리 팩(snd-ss2 · snd-ss4) 만들기 — 유저의 네오지오 롬(M1 + V)에서 음성·효과음 WAV 와 map 조각을 만든다.
@@ -58,6 +62,28 @@ public final class SndPacks {
         Part[] out = new Part[pk.roles.length];
         for (int i = 0; i < out.length; i++) out[i] = new Part(pk.roles[i], pk.sizes[i], pk.crcs[i]);
         return out;
+    }
+
+    /** Read only finished map/WAV entries, using the same recipe sizes and digests as make(). */
+    public static List<Out> readSaved(ZipFile archive, String id) throws IOException {
+        SndRecipe.Pack recipe = pack(id);
+        List<Out> out = new ArrayList<>();
+        if (archive.getEntry(recipe.mapPath) == null) return out;
+        out.add(readSavedEntry(archive, recipe.mapPath, recipe.mapSize, recipe.mapSha256));
+        for (SndRecipe.Row row : recipe.rows)
+            out.add(readSavedEntry(archive, row.path, row.size, row.sha256));
+        return out;
+    }
+
+    private static Out readSavedEntry(ZipFile zip, String path, int size, String digest) throws IOException {
+        ZipEntry entry = zip.getEntry(path);
+        if (entry == null || entry.getSize() != size) throw new IOException(path);
+        byte[] data = new byte[size];
+        try (DataInputStream in = new DataInputStream(zip.getInputStream(entry))) {
+            in.readFully(data);
+        }
+        if (!sha256(data).equals(digest)) throw new IOException(path);
+        return new Out(path, data);
     }
 
     /**

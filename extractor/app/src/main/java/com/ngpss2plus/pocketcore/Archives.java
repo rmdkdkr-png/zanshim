@@ -43,8 +43,13 @@ public final class Archives {
 
     /** 압축 안의 롬(.ngc/.ngp/.npc, 8MB 이하)을 차례로 풀어 visitor 에 넘긴다. 못 읽는 압축이면 조용히 끝. */
     public static void forEachRom(File archive, Visitor v) {
+        forEachRom(archive, archive.getName(), v);
+    }
+
+    /** SAF-backed file descriptors have numerical names; use the selected document's extension. */
+    public static void forEachRom(File archive, String displayName, Visitor v) {
         try {
-            String n = archive.getName().toLowerCase(Locale.ROOT);
+            String n = displayName.toLowerCase(Locale.ROOT);
             if (n.endsWith(".zip")) zip(archive, v);
             else if (n.endsWith(".7z")) new SevenZ(archive).run(v);
         } catch (Throwable ignored) { }
