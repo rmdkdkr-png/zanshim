@@ -47,10 +47,12 @@ public final class PackProvider extends ContentProvider {
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         if (!"r".equals(mode)) throw new SecurityException("read only");
+        if (ArcadeSources.isDeviceUri(uri)) return ArcadeSources.open(getContext(), uri);
         return ParcelFileDescriptor.open(target(uri), ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] args, String sort) {
+        if (ArcadeSources.isDeviceUri(uri)) return ArcadeSources.query(getContext(), uri, projection);
         File f;
         try { f = target(uri); } catch (FileNotFoundException e) { return null; }
         String[] want = projection != null ? projection : new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
@@ -65,7 +67,7 @@ public final class PackProvider extends ContentProvider {
         return cursor;
     }
 
-    @Override public String getType(Uri uri) { return ours(uri) ? PackFile.MIME : null; }
+    @Override public String getType(Uri uri) { return ArcadeSources.isDeviceUri(uri) || ours(uri) ? PackFile.MIME : null; }
 
     @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException(); }
 

@@ -25,19 +25,26 @@ public final class PhoneScan {
 
     /** 폴더 하나를 열 때마다(지금까지 연 폴더 수). 찾는 스레드에서 불린다. */
     public interface Progress { void folders(int count); }
+    public interface ArcadeHit { void found(int index, File file) throws IOException; }
 
     private final RomFinder finder;
     private final AtomicBoolean cancelled;
     private final Progress progress;
+    private final ArcadeHit arcadeHit;
     private final Set<String> visited = new HashSet<>();
     private Path boundary;
     public int directories, unreadable;
     public boolean limited;
 
     public PhoneScan(RomFinder finder, AtomicBoolean cancelled, Progress progress) {
+        this(finder, cancelled, progress, null);
+    }
+
+    public PhoneScan(RomFinder finder, AtomicBoolean cancelled, Progress progress, ArcadeHit arcadeHit) {
         this.finder = finder;
         this.cancelled = cancelled;
         this.progress = progress;
+        this.arcadeHit = arcadeHit;
     }
 
     /** root 아래를 걷는다. 찾을 롬을 다 찾았거나(RomFinder.allFound) 취소되면 멈춘다. */
@@ -103,6 +110,13 @@ public final class PhoneScan {
             return;
         }
         if (size > MAX_ARCHIVE || !finder.needsArchive(name)) return;   /* 볼 것이 남지 않은 압축은 열지 않는다 */
+        if (finder.shortSounds() && arcadeHit != null) {
+            int index = RomFinder.arcadeSet(f);
+            if (index >= 0) {
+                arcadeHit.found(index, f);
+                finder.foundArcadeSet(index);
+            }
+        }
         if (!finder.offerArchive(f) && !RomFinder.holdsNoRom(f, name)) unreadable++;   /* 롬 없는 멀쩡한 압축은 세지 않는다 */
     }
 }

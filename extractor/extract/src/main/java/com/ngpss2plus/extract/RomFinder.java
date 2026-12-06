@@ -14,6 +14,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -67,6 +69,50 @@ public final class RomFinder {
 
     private final boolean shortSounds;
     private final Map<Integer, Integer> acceptedSizes;
+    private final Set<Integer> arcadeSets = new HashSet<>();
+
+    // R37 stage palettes and tiles. The sound-board part tables for 1–4 are already in SongPacks.
+    private static final int[][] LATER_STAGE_CRCS = {
+        {0xe86ca4af,0x07a233bc,0x7a413592},
+        {0x1a5cb56d,0x68f2ed95,0xa6e9aff0,0x9cfbb22d,0x685efc32},
+        {0xfb7a6bba,0x63492ea6,0x4f97661a,0xa3afda4f,0x8c3c7502,0x32d5e2e2,0x6ce085bc,0x05c8dc8e,0x1417b742,0xd49773cd}
+    };
+    private static final int[][] LATER_STAGE_MIB = {{1,4,4}, {1,4,4,4,4}, {4,4,8,8,8,8,8,8,8,8}};
+
+    static int arcadeSet(File archive) {
+        try (ZipFile zip = new ZipFile(archive, StandardCharsets.ISO_8859_1)) {
+            if (zip.size() > 512) return -1;
+            Map<Integer,Long> chips = new HashMap<>();
+            for (Enumeration<? extends ZipEntry> it = zip.entries(); it.hasMoreElements();) {
+                ZipEntry e = it.nextElement();
+                if (!e.isDirectory()) chips.put((int)e.getCrc(), e.getSize());
+            }
+            for (int i=0; i<5; i++) {
+                boolean full = true;
+                if (i < 2) {
+                    for (StagePacks.Part p : StagePacks.parts(StagePacks.IDS[i]))
+                        full &= chips.getOrDefault(p.crc32,-1L) == p.size;
+                } else {
+                    for (int j=0; j<LATER_STAGE_CRCS[i-2].length; j++)
+                        full &= chips.getOrDefault(LATER_STAGE_CRCS[i-2][j],-1L) == (LATER_STAGE_MIB[i-2][j] << 20);
+                }
+                if (i < 4) {
+                    for (SongPacks.Part p : SongPacks.parts(SongPacks.IDS[i]))
+                        full &= chips.getOrDefault(p.crc32,-1L) == p.size;
+                } else {
+                    full &= chips.getOrDefault(0xadeebf40,-1L) == 524288
+                            && chips.getOrDefault(0x76a94127,-1L) == (8 << 20)
+                            && chips.getOrDefault(0x4ba507f1,-1L) == (8 << 20);
+                }
+                if (full) return i;
+            }
+        } catch (IOException | RuntimeException unreadable) { }
+        return -1;
+    }
+
+    synchronized void foundArcadeSet(int index) { arcadeSets.add(index); }
+    synchronized int arcadeCount() { return arcadeSets.size(); }
+    private synchronized boolean allArcades() { return arcadeSets.size() == 5; }
 
     public RomFinder() { this(false); }
 
@@ -113,7 +159,7 @@ public final class RomFinder {
     public synchronized boolean neoDone() { return parts.size() >= acceptedSizes.size(); }
 
     /** 찾을 것을 다 찾았나(원본 둘 + 네오지오 롬 파일 전부) — 찾기를 멈춘다 */
-    public boolean allFound() { return (shortSounds || done()) && neoDone(); }
+    public boolean allFound() { return (shortSounds ? allArcades() : done()) && neoDone(); }
 
     /** 만들 수 있는 팩이 하나라도 있나 */
     public boolean anyReady() {
@@ -187,13 +233,17 @@ public final class RomFinder {
      *  false 면 열지 않는다(«…»으로도 세지 않는다). */
     public boolean needsArchive(String name) {
         if (!shortSounds && !done()) return true;
-        return name != null && name.toLowerCase(Locale.ROOT).endsWith(".zip") && !neoDone();
+        return name != null && name.toLowerCase(Locale.ROOT).endsWith(".zip") && (!neoDone() || shortSounds && !allArcades());
     }
 
     /** 압축 파일 안의 롬을 본다 — 원본 롬(둘 다 찾으면 그만 푼다)과, zip 이면 네오지오 롬 파일.
      *  true = 압축 안에 원본 롬 또는 부품 표와 크기·CRC32 가 같은 항목이 있었음, 또는 원본을 이미 다 찾아 롬 항목은 볼 까닭이 없었음
      *  (zip 이면 중앙 목록은 열렸음). false 면 부르는 쪽이 holdsNoRom 으로 «…»을 가린다. */
     public boolean offerArchive(File archive) {
+        return offerArchive(archive, archive.getName());
+    }
+
+    public boolean offerArchive(File archive, String name) {
         final boolean[] seen = {false};
         final boolean romsDone = shortSounds || done();
         if (!romsDone) {
@@ -203,7 +253,7 @@ public final class RomFinder {
                 return !done();
             });
         }
-        if (archive != null && archive.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
+        if (archive != null && name.toLowerCase(Locale.ROOT).endsWith(".zip")) {
             int parts = offerZipParts(archive);
             if (parts > 0 || (parts == 0 && romsDone)) seen[0] = true;
         } else if (romsDone) seen[0] = true;
