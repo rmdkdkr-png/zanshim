@@ -4,6 +4,8 @@ package com.ngpss2plus.extract;
 import com.ngpss2plus.pocketcore.Archives;
 import com.ngpss2plus.pocketcore.RomIdentity;
 import java.io.File;
+import java.io.InputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -78,12 +80,14 @@ public final class PhoneScan {
             String name = f.getName();
             if (name.startsWith(".")) continue;
             try {
+                boolean directory = f.isDirectory();
+                if (!directory && !finder.wants(name)) continue;
                 File c = f.getCanonicalFile();
                 if (!c.toPath().startsWith(boundary)) continue;
-                if (c.isDirectory()) {
+                if (directory) {
                     if (depth == 0 && "Android".equals(name)) continue;
                     dirs.add(c);
-                } else if (finder.wants(name) && c.isFile()) {
+                } else if (c.isFile()) {
                     file(f, name);
                 }
             } catch (IOException | RuntimeException e) {
@@ -100,9 +104,22 @@ public final class PhoneScan {
     private void file(File f, String name) throws IOException {
         long size = f.length();
         if (size <= 0) return;
+        boolean needPocket = finder.ss2() == null;
+        if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".zmp")) {
+            if (size == MediaIdentity.MOTION_SIZE && !finder.includesPlus()) {
+                try (InputStream in = new FileInputStream(f)) {
+                    if (MediaIdentity.motion(in)) {
+                        arcadeHit.found(MediaIdentity.MOTION, f);
+                        finder.foundMotion();
+                    }
+                }
+            }
+            return;
+        }
         if (Archives.isRomName(name)) {
-            if (size > RomIdentity.MAX_ROM || finder.done()) return;   /* 원본 둘을 다 찾았으면 다른 롬은 읽지 않는다 */
+            if (size != RomFinder.POCKET_SIZE || finder.pocketComplete()) return;   /* 원본 둘을 다 찾았으면 다른 롬은 읽지 않는다 */
             finder.offer(RomIdentity.read(f));
+            if (needPocket && finder.ss2() != null && arcadeHit != null) arcadeHit.found(MediaIdentity.BASE, f);
             return;
         }
         if (RomFinder.neoName(name)) {                  /* 네오지오 롬 파일 — 부품 표에 있는 크기만 읽어 CRC32 로 */
@@ -110,13 +127,16 @@ public final class PhoneScan {
             return;
         }
         if (size > MAX_ARCHIVE || !finder.needsArchive(name)) return;   /* 볼 것이 남지 않은 압축은 열지 않는다 */
-        if (arcadeHit != null && name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
-            int index = RomFinder.arcadeSet(f);
-            if (index >= 0) {
+        if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
+            int index = finder.inspectZip(f);
+            if (needPocket && finder.ss2() != null && arcadeHit != null) arcadeHit.found(MediaIdentity.BASE, f);
+            if (arcadeHit != null && index >= 0) {
                 arcadeHit.found(index, f);
                 finder.foundArcadeSet(index);
             }
+            return;
         }
-        if (!finder.offerArchive(f) && !RomFinder.holdsNoRom(f, name)) unreadable++;   /* 롬 없는 멀쩡한 압축은 세지 않는다 */
+        if (!finder.offerArchive(f) && !RomFinder.holdsNoRom(f, name)) unreadable++;
+        if (needPocket && finder.ss2() != null && arcadeHit != null) arcadeHit.found(MediaIdentity.BASE, f);   /* 롬 없는 멀쩡한 압축은 세지 않는다 */
     }
 }

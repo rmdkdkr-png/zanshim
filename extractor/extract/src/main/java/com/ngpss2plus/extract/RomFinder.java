@@ -40,9 +40,12 @@ public final class RomFinder {
             {SndPacks.SS4, SongPacks.SS4}, {SongPacks.SS3}};
     /** 롬 파일 하나 크기 상한(네오지오 부품 표의 가장 큰 것) */
     public static final int MAX_PART = 4 << 20;
+    static final int POCKET_SIZE = 2 << 20;
+    private static final int SS1_CRC = 0x32e4696a, SS2_CRC = 0x4f7fb156;
 
     /** .bin 은 세트의 롬 번호 꼴(«045-p1.bin» 등)만 — 다른 게임기의 .bin 롬을 하나하나 읽지 않게 */
     private static final Pattern NEO_NAME = Pattern.compile("\\d{3}-.*\\.bin|.*\\.(p|sp|c|m|v|s)\\d+");
+    private static final Pattern HNG_ARCHIVE = Pattern.compile("sams64(?:_2)?(?:_full)?\\.zip");
     /** CRC32 → 크기(부품 표 전부 — 찾기만 한다) */
     private static final Map<Integer, Integer> SIZES = new HashMap<>();
     /** 팩 id → 그 팩 부품의 CRC32(표 순서) */
@@ -68,6 +71,16 @@ public final class RomFinder {
     }
 
     private final Set<Integer> arcadeSets = new HashSet<>();
+    private volatile boolean includePlus;
+    private boolean motionFound;
+    synchronized void foundMotion() { motionFound = true; }
+    boolean pocketComplete() { return ss2 != null && (!includePlus || ss1 != null); }
+
+    public RomFinder() { this(true); }
+    RomFinder(boolean includePlus) { this.includePlus = includePlus; }
+    boolean includesPlus() { return includePlus; }
+    void setIncludePlus(boolean enable) { includePlus = enable; }
+    private Map<Integer,Integer> wantedChips() { return includePlus ? SIZES : Collections.emptyMap(); }
 
     // R37 stage palettes and tiles. The sound-board part tables for 1–4 are already in SongPacks.
     private static final int[][] LATER_STAGE_CRCS = {
@@ -77,34 +90,26 @@ public final class RomFinder {
     };
     private static final int[][] LATER_STAGE_MIB = {{1,4,4}, {1,4,4,4,4}, {4,4,8,8,8,8,8,8,8,8}};
 
-    static int arcadeSet(File archive) {
-        try (ZipFile zip = new ZipFile(archive, StandardCharsets.ISO_8859_1)) {
-            if (zip.size() > 512) return -1;
-            Map<Integer,Long> chips = new HashMap<>();
-            for (Enumeration<? extends ZipEntry> it = zip.entries(); it.hasMoreElements();) {
-                ZipEntry e = it.nextElement();
-                if (!e.isDirectory()) chips.put((int)e.getCrc(), e.getSize());
+    private static int arcadeSet(Map<Integer,Long> chips) {
+        for (int i=0; i<5; i++) {
+            boolean full = true;
+            if (i < 2) {
+                for (StagePacks.Part p : StagePacks.parts(StagePacks.IDS[i]))
+                    full &= chips.getOrDefault(p.crc32,-1L) == p.size;
+            } else {
+                for (int j=0; j<LATER_STAGE_CRCS[i-2].length; j++)
+                    full &= chips.getOrDefault(LATER_STAGE_CRCS[i-2][j],-1L) == (LATER_STAGE_MIB[i-2][j] << 20);
             }
-            for (int i=0; i<5; i++) {
-                boolean full = true;
-                if (i < 2) {
-                    for (StagePacks.Part p : StagePacks.parts(StagePacks.IDS[i]))
-                        full &= chips.getOrDefault(p.crc32,-1L) == p.size;
-                } else {
-                    for (int j=0; j<LATER_STAGE_CRCS[i-2].length; j++)
-                        full &= chips.getOrDefault(LATER_STAGE_CRCS[i-2][j],-1L) == (LATER_STAGE_MIB[i-2][j] << 20);
-                }
-                if (i < 4) {
-                    for (SongPacks.Part p : SongPacks.parts(SongPacks.IDS[i]))
-                        full &= chips.getOrDefault(p.crc32,-1L) == p.size;
-                } else {
-                    full &= chips.getOrDefault(0xadeebf40,-1L) == 524288
-                            && chips.getOrDefault(0x76a94127,-1L) == (8 << 20)
-                            && chips.getOrDefault(0x4ba507f1,-1L) == (8 << 20);
-                }
-                if (full) return i;
+            if (i < 4) {
+                for (SongPacks.Part p : SongPacks.parts(SongPacks.IDS[i]))
+                    full &= chips.getOrDefault(p.crc32,-1L) == p.size;
+            } else {
+                full &= chips.getOrDefault(0xadeebf40,-1L) == 524288
+                        && chips.getOrDefault(0x76a94127,-1L) == (8 << 20)
+                        && chips.getOrDefault(0x4ba507f1,-1L) == (8 << 20);
             }
-        } catch (IOException | RuntimeException unreadable) { }
+            if (full) return i;
+        }
         return -1;
     }
 
@@ -141,10 +146,12 @@ public final class RomFinder {
     }
 
     /** 네오지오 롬 파일을 다 찾았나 */
-    public synchronized boolean neoDone() { return parts.size() >= SIZES.size(); }
+    public synchronized boolean neoDone() {
+        return !includePlus || parts.size() >= SIZES.size();
+    }
 
     /** 찾을 것을 다 찾았나(원본 둘 + 네오지오 롬 파일 전부) — 찾기를 멈춘다 */
-    public boolean allFound() { return done() && allArcades() && neoDone(); }
+    public synchronized boolean allFound() { return includePlus ? done() && neoDone() : allArcades() && ss2 != null && motionFound; }
 
     /** 만들 수 있는 팩이 하나라도 있나 */
     public boolean anyReady() {
@@ -160,8 +167,8 @@ public final class RomFinder {
     public boolean wants(String name) {
         if (name == null) return false;
         String lower = name.toLowerCase(Locale.ROOT);
-        if (lower.matches("sams64(?:_2)?(?:_full)?\\.zip")) return false;
-        return wanted(name);
+        if (HNG_ARCHIVE.matcher(lower).matches()) return false;
+        return (!includePlus && lower.endsWith(".zmp")) || Archives.isRomName(name) || Archives.isArchiveName(name) || (includePlus && neoName(name));
     }
 
     public static boolean wanted(String name) {
@@ -180,14 +187,14 @@ public final class RomFinder {
     /** 이 크기의 파일이 네오지오 부품일 수 있나 */
     public boolean neoSize(long size) {
         if (size <= 0 || size > MAX_PART) return false;
-        return SIZES.containsValue((int) size);
+        return wantedChips().containsValue((int)size);
     }
 
     /** 롬 바이트 하나를 본다. 찾던 원본이면 받아 두고 true. */
     public synchronized boolean offer(byte[] data) {
-        if (data == null || data.length == 0 || data.length > RomIdentity.MAX_ROM) return false;
+        if (data == null || data.length != POCKET_SIZE) return false;
         String md5 = RomIdentity.md5(data);
-        if (ss1 == null && ExPackMaker.SS1_MD5.equals(md5)) { ss1 = data; return true; }
+        if (includePlus && ss1 == null && ExPackMaker.SS1_MD5.equals(md5)) { ss1 = data; return true; }
         if (ss2 == null && ExPackMaker.SS2_MD5.equals(md5)) { ss2 = data; return true; }
         return false;
     }
@@ -196,7 +203,7 @@ public final class RomFinder {
     public boolean offerPart(byte[] data) {
         if (data == null || !neoSize(data.length)) return false;
         int crc = crc32(data);
-        Integer size = SIZES.get(crc);
+        Integer size = wantedChips().get(crc);
         if (size == null || size != data.length) return false;
         synchronized (this) {
             if (parts.containsKey(crc)) return false;
@@ -216,7 +223,7 @@ public final class RomFinder {
     /** 이 압축을 아직 열어 볼 까닭이 있나 — 원본 둘을 다 못 찾았거나, zip 이고 네오지오 롬 파일을 다 못 찾았을 때.
      *  false 면 열지 않는다(«…»으로도 세지 않는다). */
     public boolean needsArchive(String name) {
-        if (!done()) return true;
+        if (!pocketComplete()) return true;
         return name != null && name.toLowerCase(Locale.ROOT).endsWith(".zip") && (!neoDone() || !allArcades());
     }
 
@@ -228,53 +235,46 @@ public final class RomFinder {
     }
 
     public boolean offerArchive(File archive, String name) {
-        final boolean[] seen = {false};
-        final boolean romsDone = done();
-        if (!romsDone) {
-            Archives.forEachRom(archive, name, (entry, data) -> {
-                seen[0] = true;
-                offer(data);
-                return !done();
-            });
+        if (name.toLowerCase(Locale.ROOT).endsWith(".zip")) {
+            try { inspectZip(archive); return true; }
+            catch (IOException unreadable) { return false; }
         }
-        if (archive != null && name.toLowerCase(Locale.ROOT).endsWith(".zip")) {
-            int parts = offerZipParts(archive);
-            if (parts > 0 || (parts == 0 && romsDone)) seen[0] = true;
-        } else if (romsDone) seen[0] = true;
+        if (pocketComplete()) return true;
+        final boolean[] seen = {false};
+        Archives.forEachRom(archive, name, (entry, data) -> {
+            seen[0] = true;
+            offer(data);
+            return !pocketComplete();
+        });
         return seen[0];
     }
 
-    /** zip 중앙 목록에서 부품 표와 크기·CRC32 가 같은 항목만 풀어 offerPart 로 넘긴다. 이름은 보지 않는다(글자 판이 틀려도 되게
-     *  ISO-8859-1 로 먼저 열고, 안 되면 UTF-8). 1 = 그런 항목이 있었음 · 0 = 목록은 열렸고 없었음(이미 다 찾았으면 열지 않고 0) ·
-     *  −1 = 목록을 못 열었음. 못 읽은 항목은 조용히 건너뛴다. */
-    private int offerZipParts(File archive) {
-        boolean seen = false;
-        if (neoDone()) return 0;
-        for (Charset cs : new Charset[]{StandardCharsets.ISO_8859_1, StandardCharsets.UTF_8}) {
-            try (ZipFile z = new ZipFile(archive, cs)) {
-                Enumeration<? extends ZipEntry> en = z.entries();
-                while (en.hasMoreElements() && !neoDone()) {
-                    ZipEntry e = en.nextElement();
-                    if (e.isDirectory()) continue;
-                    long size = e.getSize(), crc = e.getCrc();
-                    if (size <= 0 || size > MAX_PART || crc < 0) continue;
-                    Integer want = SIZES.get((int) crc);
-                    if (want == null || want != size) continue;
-                    seen = true;
-                    if (has((int) crc)) continue;
-                    try (InputStream in = z.getInputStream(e)) {
-                        byte[] data = readExactly(in, (int) size);
-                        if (data != null) offerPart(data);
-                    } catch (IOException | RuntimeException bad) {
-                        /* 그 항목만 건너뛴다 */
-                    }
-                }
-                return seen ? 1 : 0;
-            } catch (IOException | RuntimeException e) {
-                /* 다음 글자 판으로 */
+    /** Open one central directory to identify an arcade source, pocket ROMs and all needed chips.
+     * A readable ZIP with no matching game returns -1. Only an I/O failure calls for another access method. */
+    int inspectZip(File archive) throws IOException {
+        try (ZipFile zip = new ZipFile(archive, StandardCharsets.ISO_8859_1)) {
+            Map<Integer,Long> chips = zip.size() <= 512 ? new HashMap<>() : null;
+            for (Enumeration<? extends ZipEntry> it = zip.entries(); it.hasMoreElements();) {
+                ZipEntry entry = it.nextElement();
+                if (entry.isDirectory()) continue;
+                int crc = (int)entry.getCrc();
+                long size = entry.getSize();
+                if (chips != null) chips.put(crc, size);
+                boolean pocket = size == POCKET_SIZE && ((includePlus && crc == SS1_CRC && ss1 == null)
+                        || (crc == SS2_CRC && ss2 == null)) && Archives.isRomName(entry.getName());
+                Integer wanted = wantedChips().get(crc);
+                boolean chip = wanted != null && size == wanted && !has(crc);
+                if (!pocket && !chip) continue;
+                try (InputStream in = zip.getInputStream(entry)) {
+                    byte[] data = readExactly(in, (int)size);
+                    if (pocket) offer(data);
+                    if (chip) offerPart(data);
+                } catch (IOException | RuntimeException badEntry) { /* Check remaining independent entries. */ }
             }
+            return chips == null || chips.size() < 5 ? -1 : arcadeSet(chips);
+        } catch (IllegalArgumentException badArchive) {
+            throw new IOException("unreadable ZIP", badArchive);
         }
-        return seen ? 1 : -1;
     }
 
     /** 스트림에서 꼭 n 바이트 — 모자라거나 남으면 null */

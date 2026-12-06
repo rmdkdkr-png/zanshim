@@ -1,12 +1,12 @@
-# 잔심 R37의 구성요소와 출처
+# 잔심 R38의 구성요소와 출처
 
 | 구성요소 | 적용 범위와 자료 |
 | --- | --- |
-| 게임 코어 | 수정한 Beetle NeoPop·Mednafen과 잔심의 게임 처리가 들어갑니다. 원래 고지와 변경 소스, 네이티브·Java 빌드 절차는 본앱과 함께 제공합니다. [GPL 전문](LICENSES/GPL-2.0.txt) · [R37 대응 소스](https://github.com/rmdkdkr-png/zanshim/releases/download/r37/zanshim-r37-player-source.zip) |
+| 게임 코어 | 수정한 Beetle NeoPop·Mednafen과 잔심의 게임 처리가 들어갑니다. 원래 고지와 변경 소스, 네이티브·Java 빌드 절차는 본앱과 함께 제공합니다. [GPL 전문](LICENSES/GPL-2.0.txt) · [R38 대응 소스](https://github.com/rmdkdkr-png/zanshim/releases/download/r38/zanshim-r38-player-source.zip) |
 | 오디오 및 공통 라이브러리 | Blip_Buffer와 T6W28은 LGPL-2.1 이상, Stereo_Buffer는 GPL-2.0 이상, libretro-common은 파일별 MIT 고지를 따릅니다. [LGPL 전문](LICENSES/LGPL-2.1.txt) |
 | 화면 필터와 Vorbis | Hyllian의 xBR, Lior Halphon의 OmniScale 및 Sean Barrett의 stb_vorbis를 사용합니다. [xBR](LICENSES/Hyllian-MIT.txt) · [OmniScale](LICENSES/Lior-Halphon-MIT.txt) · [stb_vorbis](LICENSES/stb_vorbis.txt) |
-| 제로 스페셜 음원·무대 | R37은 MAME 0.266의 BSD-3-Clause 원전에서 CMC50 M1·PCM2 음원 변환기를 만들었습니다. 아케이드 무대 그래픽을 읽는 CMC50 표에도 별도 BSD 고지가 있습니다. S. Smith, David Haywood, Fabio Priuli의 고지와 해당 원전 주소를 동봉합니다. [음원](LICENSES/SS5-AUDIO-LICENSE.txt) · [무대](LICENSES/SS5-CMC-LICENSE.txt) |
-| 추출기 1.9 | GPL-2.0-or-later. Fuse에서 이식한 Z80 코드와 Igor Pavlov의 공개 도메인 LZMA 디코더를 사용합니다. [추출기 소스와 빌드](extractor/) · [원래 고지](extractor/NOTICE) |
+| 제로 스페셜 음원·무대 | R38은 MAME 0.266의 BSD-3-Clause 원전에서 CMC50 M1·PCM2 음원 변환기를 만들었습니다. 아케이드 무대 그래픽을 읽는 CMC50 표에도 별도 BSD 고지가 있습니다. S. Smith, David Haywood, Fabio Priuli의 고지와 해당 원전 주소를 동봉합니다. [음원](LICENSES/SS5-AUDIO-LICENSE.txt) · [무대](LICENSES/SS5-CMC-LICENSE.txt) |
+| 추출기 1.10 | GPL-2.0-or-later. Fuse에서 이식한 Z80 코드와 Igor Pavlov의 공개 도메인 LZMA 디코더를 사용합니다. [추출기 소스와 빌드](extractor/) · [원래 고지](extractor/NOTICE) |
 | 글꼴 | 갈무리와 고운바탕을 포함합니다. [갈무리 OFL](LICENSES/OFL-Galmuri.md) · [고운바탕 OFL](LICENSES/OFL-GowunBatang.txt) |
 | 쿠로코 한국어 호명 · elevenlabs.io | 유가·아수라·모로즈미·시키의 한국어 이름 음성은 프로젝트에서 ElevenLabs로 생성했습니다. [음성 고지](LICENSES/KUROKO-VOICE.txt) · [생성 음성 공개 조건](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) |
 

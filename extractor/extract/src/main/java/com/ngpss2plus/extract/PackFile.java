@@ -1,4 +1,3 @@
-/* 2026-12-06: Updated for the Zanshim R37 optional sound pack. */
 package com.ngpss2plus.extract;
 
 import com.ngpss2plus.extract.snd.SndPacks;
@@ -42,7 +41,7 @@ public final class PackFile {
     public static final String NAME = "ngpss2plus-pack.zip";
     public static final String MIME = "application/zip";
     public static final String MAKER = "com.ngpss2plus.extract";
-    public static final int MAKER_VERSION = 8;
+    public static final int MAKER_VERSION = 7;
     /** 신캐 EX 팩 id */
     public static final String EX = "ex";
     /** 팩 id 차례(zip 안 차례) */
@@ -138,17 +137,6 @@ public final class PackFile {
     public static void writeEx(OutputStream out, byte[] ex) throws IOException {
         List<Item> items = new ArrayList<>();
         items.add(new Item(EX, ExPackMaker.FILE, ex));
-        write(out, items);
-    }
-
-    static void writeSavedSounds(File full, OutputStream out) throws IOException {
-        List<Item> items = new ArrayList<>();
-        try (ZipFile zip = new ZipFile(full, StandardCharsets.ISO_8859_1)) {
-            for (String id : SndPacks.IDS)
-                for (SndPacks.Out saved : SndPacks.readSaved(zip, id))
-                    items.add(new Item(id, saved.path, saved.data));
-        }
-        if (items.isEmpty()) throw new IOException("No prepared sounds");
         write(out, items);
     }
 
@@ -373,14 +361,9 @@ public final class PackFile {
      *  곡 팩은 songDir(임시 폴더, null 이면 곡 팩을 만들지 않음)에 곡 파일을 쓰고, 자리가 모자란 곡 팩은 건너뛴다(m.noSpace).
      *  cancel 이 true 가 되면 팩 사이 · 곡 사이에서 CancellationException(만든 곡 파일은 songDir 에 남을 수 있다). */
     public static Made make(RomFinder finder, Progress p, File songDir, BooleanSupplier cancel) {
-        return make(finder, p, songDir, cancel, false);
-    }
-
-    /** A standalone sound pack uses the same scan and the same recipe as the full pack. */
-    public static Made make(RomFinder finder, Progress p, File songDir, BooleanSupplier cancel, boolean soundsOnly) {
         final Cancel stop = () -> cancel != null && cancel.getAsBoolean();
         Made m = new Made();
-        if (!soundsOnly && finder.done()) {
+        if (finder.done()) {
             stopIf(stop);
             if (p != null) p.step(EX, 0, 0);
             try {
@@ -393,7 +376,7 @@ public final class PackFile {
             }
         }
         java.util.Map<Integer, byte[]> parts = finder.parts();
-        for (final String id : soundsOnly ? SndPacks.IDS : RomFinder.NEO_PACKS) {
+        for (final String id : RomFinder.NEO_PACKS) {
             if (!finder.ready(id) || id.startsWith("song-")) continue;   /* 곡 팩은 아래에서 */
             stopIf(stop);
             try {
@@ -414,7 +397,6 @@ public final class PackFile {
                 m.failed.add(id);
             }
         }
-        if (soundsOnly) return m;
         for (String id : SongPacks.IDS) {
             if (songDir == null || !finder.ready(id)) continue;
             stopIf(stop);
@@ -481,11 +463,7 @@ public final class PackFile {
             try (InputStream in = z.getInputStream(e)) {
                 for (int k; n < got.length && (k = in.read(got, n, got.length - n)) > 0;) n += k;
             }
-            if (n != got.length) return false;
-            if (Arrays.equals(want, got)) return true;
-            // Version 7 uses the same recipes and file layout as version 8.
-            want[want.length - 2] = (byte) '7';
-            return Arrays.equals(want, got);
+            return n == got.length && Arrays.equals(want, got);
         } catch (IOException | RuntimeException unreadable) {
             return false;
         }
