@@ -65,7 +65,11 @@ final class MediaIdentity {
             return found[0]==null?null:new Match(BASE,found[0]);
         }
         try(ZipFile zip=new ZipFile(file,StandardCharsets.ISO_8859_1)) {
-            if(zip.size()>4096) return null;
+            int expected=SourceScan.namedSlot(name);
+            if(zip.size()>4096) {
+                if(expected>=0 && expected<BASE)throw new IOException("지원하는 ZIP 항목 수(4096개) 초과");
+                return null;
+            }
             Map<Integer,ZipEntry> entries=entries(zip);
             if(needPocket) {
                 ZipEntry e=entries.get(0x4f7fb156);
@@ -77,6 +81,15 @@ final class MediaIdentity {
                 }
             }
             for(int i=0;i<BASE;i++) if(matches(entries,i)) return new Match(i,null);
+            if(expected>=0 && expected<BASE) {
+                int[] chips=ChipTable.REQUIRED[expected];
+                for(int i=0;i<chips.length;i+=2) {
+                    ZipEntry e=entries.get(chips[i]);
+                    String id=String.format(Locale.ROOT,"%08X",chips[i]);
+                    if(e==null) throw new IOException("필수 칩을 찾을 수 없습니다 (CRC32 "+id+")");
+                    if(e.getSize()!=chips[i+1]) throw new IOException(e.getName()+" 칩 크기 불일치");
+                }
+            }
             return null;
         } catch(IllegalArgumentException ex) {throw new IOException("ZIP 목록을 읽을 수 없습니다",ex);}
     }

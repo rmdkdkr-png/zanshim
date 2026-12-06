@@ -1,4 +1,4 @@
-잔심 추출기 1.11 — 오픈 소스 고지
+잔심 추출기 1.12 — 오픈 소스 고지
 
 Copyright (C) 2026 NGP SS2 Plus contributors.
 GPL version 2 or, at your option, any later version.

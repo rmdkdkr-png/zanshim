@@ -23,7 +23,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class MainActivity extends Activity {
-    private static final int REQ_TREE=1, REQ_ACCESS=3, REQ_READ=4, REQ_REVOKE=5;
+    private static final int REQ_ACCESS=3, REQ_READ=4, REQ_REVOKE=5;
     private static final String PREFS="extract", ACCESS_PENDING="access-pending", SCAN_TITLE="ROM 스캔";
     private static final int BG = 0xFF15130F, CARD = 0xFF221F19, FG = 0xFFF4F0E6, MUTED = 0xFFA9A294,
             GOLD = 0xFFD2B477, OK = 0xFF9CCB8C, NO = 0xFF8A8478, BTN = 0xFF2E2A23, OFF_BG = 0xFF1E1B16, OFF_FG = 0xFF6E685E;
@@ -34,7 +34,7 @@ public final class MainActivity extends Activity {
     private static volatile boolean busy;
     private static String status="";
     private final TextView[] sources=new TextView[PrivateLibrary.FILES.length];
-    private Button scanButton,pickButton,revokeButton,cancelButton;
+    private Button scanButton,revokeButton,cancelButton;
     private TextView statusView;
     private ProgressBar progress;
 
@@ -129,14 +129,10 @@ public final class MainActivity extends Activity {
         scroll.addView(col, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         col.addView(text(getString(R.string.app_name), 26, FG, true));
-        col.addView(text("본롬과 선택 자료를 확인해 잔심에서 쓸 수 있게 준비합니다.", 15, MUTED, false),lp(8));
+        col.addView(text("ROM 스캔으로 폰에서 본롬과 선택 자료를 찾아 내장 저장소의 Zanshim 폴더에 모읍니다. 잔심은 아케이드 ZIP에서 무대와 배경음악(BGM)을 읽습니다. 사쇼 2·4에서는 대전 음성과 효과음도 읽습니다. 준비가 끝나면 권한을 해제하고 잔심을 직접 여세요.", 15, MUTED, false),lp(8));
         scanButton = button(SCAN_TITLE, true);
         scanButton.setOnClickListener(v -> phoneScan());
         col.addView(scanButton, lp(20));
-
-        pickButton = button("롬 폴더 고르기", false);
-        pickButton.setOnClickListener(v -> pick());
-        col.addView(pickButton, lp(8));
 
         LinearLayout roms=card(col,"잔심 원본");
         sources[MediaIdentity.BASE]=row(roms,ArcadeSources.LABELS[MediaIdentity.BASE]);
@@ -178,10 +174,9 @@ public final class MainActivity extends Activity {
         if(sources[0]==null) return;
         for(int i=0;i<sources.length;i++) {
             boolean ready=PrivateLibrary.available(this,i);
-            mark(sources[i],ready?"준비됨":"—",ready);
+            mark(sources[i],ready?"본앱 사용 가능":"—",ready);
         }
         scanButton.setEnabled(!busy);
-        pickButton.setEnabled(!busy);
         cancelButton.setVisibility(busy?View.VISIBLE:View.GONE);
         cancelButton.setEnabled(busy && !CANCEL.get());
         boolean granted=phoneReadable(this) || !getContentResolver().getPersistedUriPermissions().isEmpty();
@@ -215,14 +210,6 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("라이선스").setView(sv).setPositiveButton("닫기", null).show();
     }
 
-    private void pick() {
-        if (busy) return;
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try { startActivityForResult(i, REQ_TREE); }
-        catch (ActivityNotFoundException e) { Toast.makeText(this, "폴더 선택기를 열 수 없습니다", Toast.LENGTH_LONG).show(); }
-    }
-
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
         if(request==REQ_REVOKE){
@@ -231,15 +218,14 @@ public final class MainActivity extends Activity {
             return;
         }
         if(request==REQ_ACCESS){afterAccess();return;}
-        if(request==REQ_TREE && result==RESULT_OK && data!=null && data.getData()!=null) startScan(data.getData());
     }
-    private void runPhoneScan(){startScan(null);}
-    private void startScan(Uri tree){
+    private void runPhoneScan(){
         if(busy) return;
         busy=true; CANCEL.set(false); status="찾는 중…"; render();
         Context app=getApplicationContext();
         new Thread(()->{
             SourceScan scan=null;
+            SharedMaterials shared=null;
             String result;
             try {
                 File[] old=app.getCacheDir().listFiles((d,n)->n.startsWith("scan-") && n.endsWith(".part"));
@@ -254,14 +240,14 @@ public final class MainActivity extends Activity {
                         if(current!=null)current.render();
                     });
                 });
-                if(tree==null)scan.handset(Environment.getExternalStorageDirectory());
-                else scan.tree(tree);
+                scan.handset(Environment.getExternalStorageDirectory());
                 scan.session.finish();
-                result=scan.mask==0?"이 위치에서 잔심 원본을 찾지 못했습니다.":"준비 완료 · 새로 저장 "+scan.session.copied+"개 · 기존 자료 재사용 "+scan.session.reused+"개";
-                if(scan.limited)result+="\n찾기 범위에 닿았습니다. 원본이 있는 폴더를 골라 주세요.";
-                if(scan.errors>0)result+="\n읽을 수 없거나 검증을 통과하지 못한 항목이 있습니다.";
+                shared=new SharedMaterials(app,scan.session,Environment.getExternalStorageDirectory());
+                MAIN.post(()->{status="내장 저장소/Zanshim에 준비하는 중…";if(current!=null)current.render();});
+                shared.publish();
+                result=shared.result(scan.mask,scan.failures);
             } catch(CancellationException cancelled){
-                result="스캔을 취소했습니다. 이전에 준비한 자료는 그대로입니다.";
+                result=shared!=null ? shared.cancelled() : "스캔을 취소했습니다. 이전에 준비한 자료는 그대로입니다.";
             } catch(IOException|RuntimeException e){
                 result="자료를 준비하지 못했습니다. "+(e.getMessage()==null?"저장 공간과 읽기 권한을 확인하세요.":e.getMessage());
             } finally {
@@ -298,17 +284,22 @@ public final class MainActivity extends Activity {
         return c.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
     }
 
+    private boolean scanAccess() {
+        return phoneReadable(this) && (Build.VERSION.SDK_INT>=30
+                || checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)==PackageManager.PERMISSION_GRANTED);
+    }
+
     private void phoneScan() {
         if (busy) return;
-        if (phoneReadable(this)) { runPhoneScan(); return; }
+        if (scanAccess()) { runPhoneScan(); return; }
         if (Build.VERSION.SDK_INT >= 30) {
             new AlertDialog.Builder(this).setTitle(SCAN_TITLE)
-                    .setMessage("폰에 있는 롬 파일을 찾으려면 시스템의 모든 파일에 대한 접근 허용이 필요합니다.")
+                    .setMessage("폰에서 원본을 찾아 내장 저장소의 Zanshim 폴더에 모으려면 모든 파일 접근 권한이 필요합니다.")
                     .setPositiveButton("허용하고 스캔", (d, w) -> requestAllFiles())
-                    .setNegativeButton("폴더 고르기", (d, w) -> pick())
+                    .setNegativeButton("취소", null)
                     .show();
         } else {
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_READ);
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE,Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_READ);
         }
     }
 
@@ -316,7 +307,7 @@ public final class MainActivity extends Activity {
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(ACCESS_PENDING, on).apply();
     }
 
-    /** 안드로이드 11 이상: 이 앱의 모든 파일 접근 설정 → 안 되면 전체 목록 → 그것도 안 되면 폴더 고르기 안내. */
+    /** 이 앱의 설정을 우선 열고 지원하지 않는 기기에서는 권한 목록을 연다. */
     private void requestAllFiles() {
         if (Build.VERSION.SDK_INT < 30) return;
         setAccessPending(true);
@@ -336,23 +327,22 @@ public final class MainActivity extends Activity {
     private void afterAccess() {
         if (!getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(ACCESS_PENDING, false)) return;
         setAccessPending(false);
-        if (phoneReadable(this)) runPhoneScan();
+        if (scanAccess()) runPhoneScan();
         else denied();
     }
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
         if (request != REQ_READ) return;
-        if (phoneReadable(this)) runPhoneScan();
+        if (scanAccess()) runPhoneScan();
         else denied();
     }
 
     private void denied() {
         if (isFinishing() || isDestroyed()) return;
         new AlertDialog.Builder(this).setTitle(SCAN_TITLE)
-                .setMessage("권한이 허용되지 않았습니다. «롬 폴더 고르기»로 롬이 있는 폴더를 골라 주세요.")
-                .setPositiveButton("폴더 고르기", (d, w) -> pick())
-                .setNegativeButton("닫기", null)
+                .setMessage("저장소 권한이 없어 스캔을 시작하지 않았습니다.")
+                .setPositiveButton("닫기", null)
                 .show();
     }
 

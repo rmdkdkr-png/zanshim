@@ -23,8 +23,8 @@ import java.util.UUID;
  * Each grant identifies an immutable file location; rescanning never retargets a player's grant. */
 final class ArcadeSources {
     static final String[] FILES = {"samsho.zip", "samsho2.zip", "samsho3.zip", "samsho4.zip", "samsh5sp.zip", "Samurai Shodown! 2.ngc", "Zanshim-Motion-98.zmp"};
-    static final String[] LABELS = {"사쇼 1 · 무대 13곳", "사쇼 2 · 무대 17곳", "사쇼 3 · 무대 15곳",
-            "사쇼 4 · 무대 10곳", "제로 스페셜 · 무대 12곳", "사무라이 쇼다운! 2 (NGPC 본롬)", "모션팩 (선택)"};
+    static final String[] LABELS = {"사쇼 1", "사쇼 2", "사쇼 3",
+            "사쇼 4", "제로 스페셜", "사무라이 쇼다운! 2 (NGPC 본롬)", "모션팩 (선택)"};
     private static final String PREFS = "zanshim-arcade-sources";
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, 0); }
 

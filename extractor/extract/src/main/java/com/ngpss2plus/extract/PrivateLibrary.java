@@ -113,13 +113,13 @@ final class PrivateLibrary {
                     return;
                 }
                 if (slot == MediaIdentity.MOTION) {
-                    if (total != MediaIdentity.MOTION_SIZE || !MediaIdentity.MOTION_HASH.equals(identity))
-                        throw new IOException("모션팩 검증 실패");
+                    if (total != MediaIdentity.MOTION_SIZE) throw new IOException("모션팩 크기 불일치");
+                    if (!MediaIdentity.MOTION_HASH.equals(identity)) throw new IOException("모션팩 SHA-256 불일치");
                 } else if (slot == MediaIdentity.BASE) {
                     if (!MediaIdentity.base(pocket))
-                        throw new IOException("본롬 검증 실패");
+                        throw new IOException("본롬 크기 또는 MD5 불일치");
                 } else if (!MediaIdentity.knownArchive(slot,identity) && !MediaIdentity.verifyZip(temp, slot, cancel)) {
-                    throw new IOException("아케이드 무대·음원 칩이 일치하지 않습니다");
+                    throw new IOException("무대·음원 칩의 크기 또는 CRC32 불일치");
                 }
                 checkCancel();
                 hashes[slot]=identity; sizes[slot]=total; staged[slot]=temp; temp=null; copied++;
