@@ -1,3 +1,4 @@
+/* 2026-12-06: Updated for the Zanshim R37 optional sound pack. */
 package com.ngpss2plus.extract;
 
 import com.ngpss2plus.extract.snd.SndPacks;
@@ -41,7 +42,7 @@ public final class PackFile {
     public static final String NAME = "ngpss2plus-pack.zip";
     public static final String MIME = "application/zip";
     public static final String MAKER = "com.ngpss2plus.extract";
-    public static final int MAKER_VERSION = 7;
+    public static final int MAKER_VERSION = 8;
     /** 신캐 EX 팩 id */
     public static final String EX = "ex";
     /** 팩 id 차례(zip 안 차례) */
@@ -376,7 +377,7 @@ public final class PackFile {
             }
         }
         java.util.Map<Integer, byte[]> parts = finder.parts();
-        for (final String id : RomFinder.NEO_PACKS) {
+        for (final String id : finder.packs()) {
             if (!finder.ready(id) || id.startsWith("song-")) continue;   /* 곡 팩은 아래에서 */
             stopIf(stop);
             try {
@@ -463,7 +464,11 @@ public final class PackFile {
             try (InputStream in = z.getInputStream(e)) {
                 for (int k; n < got.length && (k = in.read(got, n, got.length - n)) > 0;) n += k;
             }
-            return n == got.length && Arrays.equals(want, got);
+            if (n != got.length) return false;
+            if (Arrays.equals(want, got)) return true;
+            // Version 7 uses the same recipes and file layout as version 8.
+            want[want.length - 2] = (byte) '7';
+            return Arrays.equals(want, got);
         } catch (IOException | RuntimeException unreadable) {
             return false;
         }

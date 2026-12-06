@@ -1,3 +1,4 @@
+/* 2026-12-06: Updated for the Zanshim R37 optional sound pack. */
 package com.ngpss2plus.extract;
 
 import com.ngpss2plus.pocketcore.Archives;
@@ -75,7 +76,7 @@ public final class PhoneScan {
                 if (c.isDirectory()) {
                     if (depth == 0 && "Android".equals(name)) continue;
                     dirs.add(c);
-                } else if (RomFinder.wanted(name) && c.isFile()) {
+                } else if (finder.wants(name) && c.isFile()) {
                     file(f, name);
                 }
             } catch (IOException | RuntimeException e) {
@@ -98,7 +99,7 @@ public final class PhoneScan {
             return;
         }
         if (RomFinder.neoName(name)) {                  /* 네오지오 롬 파일 — 부품 표에 있는 크기만 읽어 CRC32 로 */
-            if (RomFinder.neoSize(size) && !finder.neoDone()) finder.offerPart(RomIdentity.read(f));
+            if (finder.neoSize(size) && !finder.neoDone()) finder.offerPart(RomIdentity.read(f));
             return;
         }
         if (size > MAX_ARCHIVE || !finder.needsArchive(name)) return;   /* 볼 것이 남지 않은 압축은 열지 않는다 */

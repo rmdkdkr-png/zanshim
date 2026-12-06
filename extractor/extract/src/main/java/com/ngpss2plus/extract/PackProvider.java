@@ -1,3 +1,4 @@
+/* 2026-12-06: Updated for the Zanshim R37 optional sound pack. */
 package com.ngpss2plus.extract;
 
 import android.content.ContentProvider;
@@ -20,23 +21,26 @@ import java.util.List;
 public final class PackProvider extends ContentProvider {
     public static final String AUTHORITY = "com.ngpss2plus.extract.files";
 
-    public static Uri uri() {
-        return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(PackFile.NAME).build();
+    public static Uri uri(boolean shortSounds) {
+        Uri.Builder path = new Uri.Builder().scheme("content").authority(AUTHORITY);
+        if (shortSounds) path.appendPath("zanshim");
+        return path.appendPath(PackFile.NAME).build();
     }
 
-    public static File file(Context context) {
-        return new File(new File(context.getCacheDir(), "pack"), PackFile.NAME);
+    public static File file(Context context, boolean shortSounds) {
+        return new File(new File(context.getCacheDir(), shortSounds ? "zanshim-pack" : "pack"), PackFile.NAME);
     }
 
     @Override public boolean onCreate() { return true; }
 
     private boolean ours(Uri uri) {
         List<String> seg = uri.getPathSegments();
-        return seg.size() == 1 && PackFile.NAME.equals(seg.get(0));
+        return (seg.size() == 1 && PackFile.NAME.equals(seg.get(0)))
+                || (seg.size() == 2 && "zanshim".equals(seg.get(0)) && PackFile.NAME.equals(seg.get(1)));
     }
 
     private File target(Uri uri) throws FileNotFoundException {
-        File f = ours(uri) ? file(getContext()) : null;
+        File f = ours(uri) ? file(getContext(), uri.getPathSegments().size() == 2) : null;
         if (f == null || !f.isFile()) throw new FileNotFoundException(uri.toString());
         return f;
     }

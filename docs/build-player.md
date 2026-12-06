@@ -1,4 +1,4 @@
-# 잔심 R36 안드로이드 플레이어
+# 잔심 R37 안드로이드 플레이어
 
 이 소스는 ARM64 기기용 또는 x86_64 시험용 APK를 생성합니다. Java, 게임 코어, 화면·입력 프런트엔드, Android 리소스와 앱에 필요한 데이터가 포함되어 있습니다. 실행할 때 사용자가 보유한 원본 NGPC 게임을 선택합니다.
 
@@ -10,7 +10,7 @@ Python 3.9 이상, JDK 17, Android SDK Platform 34, SDK Build Tools 34.0.0과 ND
 python build.py --jdk /path/to/jdk17 --ndk /path/to/android-ndk-r27c --build-tools /path/to/android-sdk/build-tools/34.0.0 --android-jar /path/to/android-sdk/platforms/android-34/android.jar --abi all --out out
 ~~~
 
-결과는 out/zanshim-r36-arm64-unsigned.apk 및 out/zanshim-r36-x86_64-unsigned.apk입니다. ARM64만 만들 때는 `--abi arm64-v8a`를 사용합니다. 원본 소스의 DEX 해시를 확인하려면 `--verify-release`를 추가합니다. 수정본도 같은 명령으로 빌드할 수 있습니다.
+결과는 out/zanshim-r37-arm64-unsigned.apk 및 out/zanshim-r37-x86_64-unsigned.apk입니다. ARM64만 만들 때는 `--abi arm64-v8a`를 사용합니다. 원본 소스의 DEX 해시를 확인하려면 `--verify-release`를 추가합니다. 수정본도 같은 명령으로 빌드할 수 있습니다.
 
 설치용 APK를 만들 때는 명령에 `--keystore /path/to/player-signing.p12`를 추가하세요. 암호는 apksigner 프롬프트에 입력할 수 있습니다. 자동화할 때는 해당 환경 변수 이름을 `--ks-pass-env`와 `--key-pass-env`로 전달합니다. 기존 설치본 위에 업데이트하려면 이전 설치본과 같은 서명이 필요합니다.
 

@@ -1,9 +1,11 @@
+/* 2026-12-06: Updated for the Zanshim R37 optional sound pack. */
 package com.ngpss2plus.extract;
 
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -34,6 +36,7 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.ngpss2plus.extract.snd.SndPacks;
 import com.ngpss2plus.pocketcore.Archives;
 import com.ngpss2plus.pocketcore.RomIdentity;
 import java.io.ByteArrayOutputStream;
@@ -77,7 +80,7 @@ public final class MainActivity extends Activity {
             GOLD = 0xFFD2B477, OK = 0xFF9CCB8C, NO = 0xFF8A8478, BTN = 0xFF2E2A23, OFF_BG = 0xFF1E1B16, OFF_FG = 0xFF6E685E;
 
     /* 화면이 다시 만들어져도 남는 상태(프로세스 안) */
-    private static final RomFinder FINDER = new RomFinder();
+    private static RomFinder finder;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile boolean busy;
     private static String status = "";
@@ -97,13 +100,15 @@ public final class MainActivity extends Activity {
 
     private TextView ss2Value, ss1Value, exValue, statusView;
     private final TextView[] setValues = new TextView[SET_LABELS.length], packValues = new TextView[PACK_LABELS.length];
-    private Button scanButton, pickButton, makeButton, sendButton, saveButton, cancelButton;
+    private Button destinationButton, scanButton, pickButton, makeButton, sendButton, saveButton, cancelButton;
     private ProgressBar progress;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         current = this;
-        File old = PackProvider.file(this);
+        if (finder == null)
+            finder = new RomFinder(getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("zanshim", true));
+        File old = PackProvider.file(this, finder.shortSounds());
         if (!busy && old.isFile() && !PackFile.current(old)) old.delete();   /* 옛 판이 만든 팩 zip — 줄은 «만들 수 있음»으로 돌아가고 다시 만든다 */
         if (!busy) clear(songDir(this));                                     /* 죽은 만들기가 남긴 곡 임시 파일 */
         if (!busy) tmpZip(old).delete();                                     /* 죽은 만들기가 남긴 zip 임시 파일(곡 팩 자리 검사가 그만큼 적게 보지 않게) */
@@ -196,7 +201,14 @@ public final class MainActivity extends Activity {
         scroll.addView(col, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         col.addView(text(getString(R.string.app_name), 26, FG, true));
-        col.addView(text("롬은 이 폰 안에서만 읽습니다. 밖으로 보내지 않습니다.", 15, MUTED, false), lp(8));
+        boolean zanshim = finder.shortSounds();
+        destinationButton = button(zanshim ? "대상 앱 · 잔심" : "대상 앱 · NGP SS2 Plus", false);
+        destinationButton.setOnClickListener(v -> choosePlayer());
+        col.addView(destinationButton, lp(8));
+        col.addView(text(zanshim
+                ? "사쇼 2·4 아케이드 ZIP 중 가진 파일로 대전 음성과 효과음을 만듭니다. 포켓 컬러판 본 롬은 잔심에서 등록하세요."
+                : "보유한 포켓·아케이드 롬에서 NGP SS2 Plus용 EX·무대·음성·곡 팩을 만듭니다.",
+                15, FG, false), lp(12));
 
         scanButton = button(SCAN_TITLE, true);
         scanButton.setOnClickListener(v -> phoneScan());
@@ -206,16 +218,24 @@ public final class MainActivity extends Activity {
         pickButton.setOnClickListener(v -> pick());
         col.addView(pickButton, lp(8));
 
-        LinearLayout roms = card(col, "롬");
-        ss2Value = row(roms, "사무라이 쇼다운! 2 (NGPC 원본)");
-        ss1Value = row(roms, "사무라이 쇼다운! (흑백 NGP 원본)");
-        for (int i = 0; i < SET_LABELS.length; i++) setValues[i] = row(roms, SET_LABELS[i]);
+        LinearLayout roms = card(col, zanshim ? "추출에 쓸 아케이드 ROM" : "롬");
+        if (zanshim) {
+            setValues[1] = row(roms, "사쇼 2 · samsho2.zip");
+            setValues[2] = row(roms, "사쇼 4 · samsho4.zip");
+        } else {
+            ss2Value = row(roms, "사무라이 쇼다운! 2 (NGPC 원본)");
+            ss1Value = row(roms, "사무라이 쇼다운! (흑백 NGP 원본)");
+            for (int i = 0; i < SET_LABELS.length; i++) setValues[i] = row(roms, SET_LABELS[i]);
+        }
+        LinearLayout packs = card(col, zanshim ? "잔심 소리팩" : "팩");
+        if (!zanshim) exValue = row(packs, EX_LABEL);
+        for (int i = 0; i < PACK_LABELS.length; i++) {
+            if (!zanshim || RomFinder.NEO_PACKS[i].startsWith("snd-"))
+                packValues[i] = row(packs, PACK_LABELS[i]);
+        }
+        if (zanshim) col.addView(text("아수라·모로즈미 타이잔·유가·시키의 한국어 호명은 잔심에 기본으로 들어 있습니다.", 14, MUTED, false), lp(12));
 
-        LinearLayout packs = card(col, "팩");
-        exValue = row(packs, EX_LABEL);
-        for (int i = 0; i < PACK_LABELS.length; i++) packValues[i] = row(packs, PACK_LABELS[i]);
-
-        makeButton = button("만들기", true);
+        makeButton = button(zanshim ? "소리팩 만들기" : "만들기", true);
         makeButton.setOnClickListener(v -> make());
         col.addView(makeButton, lp(16));
 
@@ -234,13 +254,14 @@ public final class MainActivity extends Activity {
         });
         col.addView(cancelButton, lp(8));
 
-        sendButton = button("NGP SS2 Plus 로 보내기", false);
+        sendButton = button(zanshim ? "잔심으로 보내기" : "NGP SS2 Plus 로 보내기", false);
         sendButton.setOnClickListener(v -> send());
         col.addView(sendButton, lp(16));
 
         saveButton = button("파일로 저장", false);
         saveButton.setOnClickListener(v -> save());
         col.addView(saveButton, lp(8));
+        if (zanshim) col.addView(text("파일로 저장한 경우 잔심의 설정 → 롬·팩 선택 → 파일 선택에서 ngpss2plus-pack.zip을 여세요.", 14, MUTED, false), lp(8));
 
         View spring = new View(this);
         col.addView(spring, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -256,30 +277,47 @@ public final class MainActivity extends Activity {
         return scroll;
     }
 
+    private void choosePlayer() {
+        if (busy) return;
+        new AlertDialog.Builder(this).setTitle("팩을 사용할 앱")
+                .setSingleChoiceItems(new String[]{"잔심", "NGP SS2 Plus"}, finder.shortSounds() ? 0 : 1, (d, index) -> {
+                    d.dismiss();
+                    boolean zanshim = index == 0;
+                    if (zanshim == finder.shortSounds()) return;
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("zanshim", zanshim).apply();
+                    finder = new RomFinder(zanshim);
+                    status = "";
+                    recreate();
+                }).setNegativeButton("취소", null).show();
+    }
+
     private void render() {
-        if (ss2Value == null) return;
-        boolean have2 = FINDER.ss2() != null, have1 = FINDER.ss1() != null;
-        File packFile = PackProvider.file(this);
+        if (destinationButton == null) return;
+        destinationButton.setEnabled(!busy);
+        boolean have2 = finder.ss2() != null, have1 = finder.ss1() != null;
+        File packFile = PackProvider.file(this, finder.shortSounds());
         boolean made = packFile.isFile();
         Set<String> inside = made ? PackFile.contents(packFile) : new HashSet<>();   /* 만든 팩 zip 에 든 팩 */
-        mark(ss2Value, have2 ? "있음" : "없음", have2);
-        mark(ss1Value, have1 ? "있음" : "없음", have1);
+        if (ss2Value != null) mark(ss2Value, have2 ? "있음" : "없음", have2);
+        if (ss1Value != null) mark(ss1Value, have1 ? "있음" : "없음", have1);
         for (int i = 0; i < setValues.length; i++) {
-            int st = FINDER.setState(i);
+            if (setValues[i] == null) continue;
+            int st = finder.shortSounds() ? finder.state(i == 1 ? SndPacks.SS2 : SndPacks.SS4) : finder.setState(i);
             mark(setValues[i], st == 2 ? "있음" : st == 1 ? "일부" : "없음", st == 2);
         }
-        packMark(exValue, inside.contains(PackFile.EX), FINDER.done());
+        if (exValue != null) packMark(exValue, inside.contains(PackFile.EX), finder.done());
         for (int i = 0; i < packValues.length; i++) {
+            if (packValues[i] == null) continue;
             String id = RomFinder.NEO_PACKS[i];
-            packMark(packValues[i], inside.contains(id), FINDER.ready(id));
+            packMark(packValues[i], inside.contains(id), finder.ready(id));
         }
-        scanButton.setEnabled(!busy && !FINDER.allFound());   /* 찾을 롬을 다 찾았으면 더 찾을 것이 없다(권한을 묻지 않게) */
+        scanButton.setEnabled(!busy && !finder.allFound());   /* 찾을 롬을 다 찾았으면 더 찾을 것이 없다(권한을 묻지 않게) */
         pickButton.setEnabled(!busy);
         cancelButton.setVisibility(phoneScanning || making ? View.VISIBLE : View.GONE);
         cancelButton.setEnabled((phoneScanning || making) && !CANCEL.get());
         if (making) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   /* 몇 분 걸리는 곡 만들기 — 화면이 꺼지지 않게 */
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        makeButton.setEnabled(!busy && FINDER.anyReady());
+        makeButton.setEnabled(!busy && finder.anyReady());
         sendButton.setEnabled(!busy && made);
         saveButton.setEnabled(!busy && made);
         progress.setVisibility(busy ? View.VISIBLE : View.GONE);
@@ -300,8 +338,8 @@ public final class MainActivity extends Activity {
 
     /** 찾기가 끝났을 때 글 — 다 찾음 · 만들 수 있는 팩만 있음 · 그 밖(null = 부르는 쪽 글) */
     private static String foundMessage() {
-        if (FINDER.allFound()) return "원본을 모두 찾았습니다.";
-        if (FINDER.anyReady()) return "찾은 롬으로 만들 수 있는 팩이 있습니다. 더 찾으려면 롬이 있는 폴더를 골라 주세요.";
+        if (finder.allFound()) return finder.shortSounds() ? "사쇼 2·4 소리팩 재료를 모두 찾았습니다." : "원본을 모두 찾았습니다.";
+        if (finder.anyReady()) return "찾은 롬으로 만들 수 있는 팩이 있습니다. 더 찾으려면 롬이 있는 폴더를 골라 주세요.";
         return null;
     }
 
@@ -370,7 +408,7 @@ public final class MainActivity extends Activity {
                 try { sc.directory(DocumentsContract.getTreeDocumentId(tree), 0); }
                 catch (Exception e) { sc.unreadable++; }
                 String found = foundMessage();
-                if (FINDER.allFound()) msg = found;
+                if (finder.allFound()) msg = found;
                 else {
                     msg = found != null ? found
                             : sc.limited ? "찾는 범위(8단계 · 4000개)에 닿았습니다. 롬이 있는 폴더를 골라 주세요."
@@ -402,7 +440,7 @@ public final class MainActivity extends Activity {
         }
 
         void directory(String id, int depth) throws IOException {
-            if (FINDER.allFound() || !visited.add(id)) return;
+            if (finder.allFound() || !visited.add(id)) return;
             if (depth > MAX_DEPTH || examined >= MAX_ITEMS) { limited = true; return; }
             Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id);
             String[] projection = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -416,19 +454,19 @@ public final class MainActivity extends Activity {
                     String child = c.getString(0), name = c.getString(1), mime = c.getString(2);
                     if (child == null || name == null) continue;
                     if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) dirs.add(child);
-                    else if (RomFinder.wanted(name)) files.add(new Object[]{child, name, c.isNull(3) ? -1L : c.getLong(3)});
+                    else if (finder.wants(name)) files.add(new Object[]{child, name, c.isNull(3) ? -1L : c.getLong(3)});
                 }
             } catch (RuntimeException e) {
                 throw new IOException("folder unreadable", e);
             }
             progress();
             for (Object[] f : files) {
-                if (FINDER.allFound()) return;
+                if (finder.allFound()) return;
                 try { file((String) f[0], (String) f[1], (Long) f[2]); }
                 catch (Exception e) { unreadable++; }
             }
             for (String d : dirs) {
-                if (FINDER.allFound()) return;
+                if (finder.allFound()) return;
                 try { directory(d, depth + 1); }
                 catch (Exception e) { unreadable++; }
             }
@@ -444,16 +482,16 @@ public final class MainActivity extends Activity {
         void file(String id, String name, long size) throws IOException {
             Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, id);
             if (Archives.isRomName(name)) {
-                if (size > RomIdentity.MAX_ROM || FINDER.done()) return;   /* 원본 둘을 다 찾았으면 다른 롬은 읽지 않는다 */
-                try (InputStream in = resolver.openInputStream(doc)) { FINDER.offer(RomIdentity.read(in)); }
+                if (size > RomIdentity.MAX_ROM || finder.done()) return;   /* 원본 둘을 다 찾았으면 다른 롬은 읽지 않는다 */
+                try (InputStream in = resolver.openInputStream(doc)) { finder.offer(RomIdentity.read(in)); }
                 return;
             }
             if (RomFinder.neoName(name)) {              /* 네오지오 롬 파일 — 부품 표에 있는 크기만 읽어 CRC32 로(크기를 모르면 읽어 봄) */
-                if ((size >= 0 && !RomFinder.neoSize(size)) || FINDER.neoDone()) return;
-                try (InputStream in = resolver.openInputStream(doc)) { FINDER.offerPart(RomIdentity.read(in)); }
+                if ((size >= 0 && !finder.neoSize(size)) || finder.neoDone()) return;
+                try (InputStream in = resolver.openInputStream(doc)) { finder.offerPart(RomIdentity.read(in)); }
                 return;
             }
-            if (size > MAX_ARCHIVE || !FINDER.needsArchive(name)) return;   /* 볼 것이 남지 않은 압축은 옮기지도 열지도 않는다 */
+            if (size > MAX_ARCHIVE || !finder.needsArchive(name)) return;   /* 볼 것이 남지 않은 압축은 옮기지도 열지도 않는다 */
             String ext = name.toLowerCase(java.util.Locale.ROOT).endsWith(".7z") ? ".7z" : ".zip";
             File tmp = File.createTempFile(SCAN_PREFIX, ext, context.getCacheDir());
             try {
@@ -466,7 +504,7 @@ public final class MainActivity extends Activity {
                         out.write(buf, 0, n);
                     }
                 }
-                if (!FINDER.offerArchive(tmp) && !RomFinder.holdsNoRom(tmp, name)) unreadable++;   /* 롬 없는 멀쩡한 압축은 세지 않는다 */
+                if (!finder.offerArchive(tmp) && !RomFinder.holdsNoRom(tmp, name)) unreadable++;   /* 롬 없는 멀쩡한 압축은 세지 않는다 */
             } finally {
                 tmp.delete();
             }
@@ -482,7 +520,7 @@ public final class MainActivity extends Activity {
 
     private void phoneScan() {
         if (busy) return;
-        if (FINDER.allFound()) { status = "원본을 모두 찾았습니다."; render(); return; }
+        if (finder.allFound()) { status = "원본을 모두 찾았습니다."; render(); return; }
         if (phoneReadable(this)) { runPhoneScan(); return; }
         if (Build.VERSION.SDK_INT >= 30) {
             new AlertDialog.Builder(this).setTitle(SCAN_TITLE)
@@ -552,7 +590,7 @@ public final class MainActivity extends Activity {
             String msg = "폰 저장소를 읽지 못했습니다.";
             try {
                 final long[] shown = {0};
-                PhoneScan sc = new PhoneScan(FINDER, CANCEL, n -> {
+                PhoneScan sc = new PhoneScan(finder, CANCEL, n -> {
                     long now = SystemClock.uptimeMillis();
                     if (now - shown[0] < 250) return;
                     shown[0] = now;
@@ -560,7 +598,7 @@ public final class MainActivity extends Activity {
                 });
                 sc.run(root);
                 String found = foundMessage();
-                if (FINDER.allFound()) msg = found;
+                if (finder.allFound()) msg = found;
                 else if (CANCEL.get()) msg = "ROM 스캔을 취소했습니다.";
                 else {
                     msg = found != null ? found
@@ -587,7 +625,7 @@ public final class MainActivity extends Activity {
 
     /** 곡 팩 임시 폴더(팩 zip 과 같은 캐시 폴더 아래 — 만들기 시작 · 끝 · 다음 시작 때 지운다) */
     private static File songDir(Context c) {
-        return new File(PackProvider.file(c).getParentFile(), SONG_TMP);
+        return new File(PackProvider.file(c, finder.shortSounds()).getParentFile(), SONG_TMP);
     }
 
     /** 팩 zip 을 쓰는 동안의 임시 파일(다 쓰면 팩 zip 으로 이름을 바꾼다) */
@@ -605,13 +643,13 @@ public final class MainActivity extends Activity {
     /** 만들 수 있는 팩을 다 만들어 zip 하나로(팩마다 따로 — 하나가 안 돼도 나머지는 넣는다. 안 된 팩 줄은 «만들 수 있음»으로 남는다).
      *  «취소»를 누르면 zip 을 쓰지 않고 전에 만든 zip 은 그대로 둔다. */
     private void make() {
-        if (busy || !FINDER.anyReady()) return;
+        if (busy || !finder.anyReady()) return;
         busy = true;
         making = true;
         CANCEL.set(false);                        /* «ROM 스캔» 취소가 남긴 값을 쓰지 않게 */
         status = "만드는 중…";
         render();
-        final File dst = PackProvider.file(this);
+        final File dst = PackProvider.file(this, finder.shortSounds());
         final File songs = songDir(this);
         new Thread(() -> {
             File tmp = tmpZip(dst);
@@ -622,9 +660,9 @@ public final class MainActivity extends Activity {
                 if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cache");
                 clear(songs);
                 if (!tmp.delete()) { /* 없으면 그만 — 있던 것(죽은 만들기의 찌꺼기)은 곡 팩 자리 검사 전에 지운다 */ }
-                m = PackFile.make(FINDER, (pack, done, total) ->
+                m = PackFile.make(finder, (pack, done, total) ->
                         post("만드는 중… " + label(pack) + (total > 0 ? " (" + done + "/" + total + ")" : ""), false),
-                        songs, CANCEL::get);
+                        finder.shortSounds() ? null : songs, CANCEL::get);
                 for (String line : m.log) Log.i(TAG, line);
                 if (CANCEL.get()) throw new CancellationException();
                 if (m.items.isEmpty()) {
@@ -670,7 +708,23 @@ public final class MainActivity extends Activity {
     /* ── 넘겨주기 ──────────────────────────────────────────────── */
 
     private void send() {
-        if (busy || !PackProvider.file(this).isFile()) return;
+        if (busy || !PackProvider.file(this, finder.shortSounds()).isFile()) return;
+        if (finder.shortSounds()) {
+            Uri uri = PackProvider.uri(true);
+            ArrayList<Uri> streams = new ArrayList<>();
+            streams.add(uri);
+            Intent share = new Intent(Intent.ACTION_SEND_MULTIPLE);
+            share.setComponent(new ComponentName("com.dudu.zanview.naive", "com.dudu.pocketcore.NaiveOpenActivity"));
+            share.setType(PackFile.MIME);
+            share.putParcelableArrayListExtra(Intent.EXTRA_STREAM, streams);
+            share.setClipData(ClipData.newRawUri(PackFile.NAME, uri));
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try { startActivity(share); }
+            catch (ActivityNotFoundException | SecurityException e) {
+                alert("잔심을 설치하거나 ‘파일로 저장’한 뒤 잔심 설정의 ‘롬·팩 선택’에서 ZIP을 여세요.");
+            }
+            return;
+        }
         try {
             getPackageManager().getPackageInfo(TARGET_PACKAGE, 0);
         } catch (PackageManager.NameNotFoundException e) {
@@ -679,14 +733,14 @@ public final class MainActivity extends Activity {
         }
         Intent i = new Intent(ACTION_IMPORT);
         i.setComponent(new ComponentName(TARGET_PACKAGE, TARGET_ACTIVITY));
-        i.setDataAndType(PackProvider.uri(), PackFile.MIME);
+        i.setDataAndType(PackProvider.uri(false), PackFile.MIME);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try { startActivity(i); }
         catch (ActivityNotFoundException | SecurityException e) { alert("이 NGP SS2 Plus 는 팩을 받지 못합니다. 새 판으로 바꿔 주세요."); }
     }
 
     private void save() {
-        if (busy || !PackProvider.file(this).isFile()) return;
+        if (busy || !PackProvider.file(this, finder.shortSounds()).isFile()) return;
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType(PackFile.MIME);
@@ -700,7 +754,7 @@ public final class MainActivity extends Activity {
         busy = true;
         status = "저장하는 중…";
         render();
-        final File src = PackProvider.file(this);
+        final File src = PackProvider.file(this, finder.shortSounds());
         final ContentResolver resolver = getContentResolver();
         new Thread(() -> {
             String msg;
@@ -708,7 +762,7 @@ public final class MainActivity extends Activity {
                 if (out == null) throw new IOException("target");
                 byte[] buf = new byte[65536];
                 for (int n; (n = in.read(buf)) > 0;) out.write(buf, 0, n);
-                msg = "저장했습니다.";
+                msg = finder.shortSounds() ? "저장했습니다. 잔심의 설정 → 롬·팩 선택에서 ZIP을 여세요." : "저장했습니다.";
             } catch (Throwable e) {
                 msg = "저장하지 못했습니다.";
             }

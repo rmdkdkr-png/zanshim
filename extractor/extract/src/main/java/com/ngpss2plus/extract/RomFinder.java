@@ -1,3 +1,4 @@
+/* 2026-12-06: Updated for the Zanshim R37 optional sound pack. */
 package com.ngpss2plus.extract;
 
 import com.ngpss2plus.extract.snd.SndPacks;
@@ -64,6 +65,22 @@ public final class RomFinder {
         }
     }
 
+    private final boolean shortSounds;
+    private final Map<Integer, Integer> acceptedSizes;
+
+    public RomFinder() { this(false); }
+
+    public RomFinder(boolean shortSounds) {
+        this.shortSounds = shortSounds;
+        if (shortSounds) {
+            acceptedSizes = new HashMap<>();
+            for (String id : SndPacks.IDS) for (int crc : PACK_CRCS.get(id))
+                acceptedSizes.put(crc, SIZES.get(crc));
+        } else acceptedSizes = SIZES;
+    }
+
+    public boolean shortSounds() { return shortSounds; }
+    String[] packs() { return shortSounds ? SndPacks.IDS : NEO_PACKS; }
     private volatile byte[] ss1, ss2;
     /** 받아 둔 네오지오 롬 파일: CRC32 → 바이트(이 객체 잠금 안에서만) */
     private final Map<Integer, byte[]> parts = new HashMap<>();
@@ -83,21 +100,25 @@ public final class RomFinder {
 
     /** 네오지오 세트 하나(NEO_SETS 차례)의 찾은 정도 — 0 없음 · 1 일부 · 2 다 */
     public synchronized int setState(int set) {
+        return state(NEO_SETS[set]);
+    }
+
+    public synchronized int state(String... packs) {
         int have = 0, all = 0;
-        for (String id : NEO_SETS[set]) for (int c : PACK_CRCS.get(id)) { all++; if (parts.containsKey(c)) have++; }
+        for (String id : packs) for (int c : PACK_CRCS.get(id)) { all++; if (parts.containsKey(c)) have++; }
         return have == 0 ? 0 : have == all ? 2 : 1;
     }
 
     /** 네오지오 롬 파일을 다 찾았나 */
-    public synchronized boolean neoDone() { return parts.size() >= SIZES.size(); }
+    public synchronized boolean neoDone() { return parts.size() >= acceptedSizes.size(); }
 
     /** 찾을 것을 다 찾았나(원본 둘 + 네오지오 롬 파일 전부) — 찾기를 멈춘다 */
-    public boolean allFound() { return done() && neoDone(); }
+    public boolean allFound() { return (shortSounds || done()) && neoDone(); }
 
     /** 만들 수 있는 팩이 하나라도 있나 */
     public boolean anyReady() {
         if (done()) return true;
-        for (String id : NEO_PACKS) if (ready(id)) return true;
+        for (String id : packs()) if (ready(id)) return true;
         return false;
     }
 
@@ -105,6 +126,14 @@ public final class RomFinder {
     public synchronized Map<Integer, byte[]> parts() { return Collections.unmodifiableMap(new HashMap<>(parts)); }
 
     /** 살펴볼 이름인가 — 롬(.ngp .ngc .npc) · 압축(.zip .7z) · 네오지오 롬 파일 이름 꼴. */
+    public boolean wants(String name) {
+        if (!shortSounds) return wanted(name);
+        if (name == null) return false;
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.matches("sams64(?:_2)?(?:_full)?\\.zip")) return false;
+        return lower.endsWith(".zip") || neoName(name);
+    }
+
     public static boolean wanted(String name) {
         return Archives.isRomName(name) || Archives.isArchiveName(name) || neoName(name);
     }
@@ -119,14 +148,14 @@ public final class RomFinder {
     }
 
     /** 이 크기의 파일이 네오지오 부품일 수 있나 */
-    public static boolean neoSize(long size) {
+    public boolean neoSize(long size) {
         if (size <= 0 || size > MAX_PART) return false;
-        return SIZES.containsValue((int) size);
+        return acceptedSizes.containsValue((int) size);
     }
 
     /** 롬 바이트 하나를 본다. 찾던 원본이면 받아 두고 true. */
     public synchronized boolean offer(byte[] data) {
-        if (data == null || data.length == 0 || data.length > RomIdentity.MAX_ROM) return false;
+        if (shortSounds || data == null || data.length == 0 || data.length > RomIdentity.MAX_ROM) return false;
         String md5 = RomIdentity.md5(data);
         if (ss1 == null && ExPackMaker.SS1_MD5.equals(md5)) { ss1 = data; return true; }
         if (ss2 == null && ExPackMaker.SS2_MD5.equals(md5)) { ss2 = data; return true; }
@@ -137,7 +166,7 @@ public final class RomFinder {
     public boolean offerPart(byte[] data) {
         if (data == null || !neoSize(data.length)) return false;
         int crc = crc32(data);
-        Integer size = SIZES.get(crc);
+        Integer size = acceptedSizes.get(crc);
         if (size == null || size != data.length) return false;
         synchronized (this) {
             if (parts.containsKey(crc)) return false;
@@ -157,7 +186,7 @@ public final class RomFinder {
     /** 이 압축을 아직 열어 볼 까닭이 있나 — 원본 둘을 다 못 찾았거나, zip 이고 네오지오 롬 파일을 다 못 찾았을 때.
      *  false 면 열지 않는다(«…»으로도 세지 않는다). */
     public boolean needsArchive(String name) {
-        if (!done()) return true;
+        if (!shortSounds && !done()) return true;
         return name != null && name.toLowerCase(Locale.ROOT).endsWith(".zip") && !neoDone();
     }
 
@@ -166,7 +195,7 @@ public final class RomFinder {
      *  (zip 이면 중앙 목록은 열렸음). false 면 부르는 쪽이 holdsNoRom 으로 «…»을 가린다. */
     public boolean offerArchive(File archive) {
         final boolean[] seen = {false};
-        final boolean romsDone = done();
+        final boolean romsDone = shortSounds || done();
         if (!romsDone) {
             Archives.forEachRom(archive, (entry, data) -> {
                 seen[0] = true;
@@ -195,7 +224,7 @@ public final class RomFinder {
                     if (e.isDirectory()) continue;
                     long size = e.getSize(), crc = e.getCrc();
                     if (size <= 0 || size > MAX_PART || crc < 0) continue;
-                    Integer want = SIZES.get((int) crc);
+                    Integer want = acceptedSizes.get((int) crc);
                     if (want == null || want != size) continue;
                     seen = true;
                     if (has((int) crc)) continue;
