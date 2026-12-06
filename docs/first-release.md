@@ -32,10 +32,10 @@
 | [사무라이 쇼다운 III](https://adb.arcadeitalia.net/dettaglio_mame.php?game_name=samsho3) | `samsho3.zip` | 무대 15곳과 BGM |
 | [사무라이 쇼다운 IV](https://adb.arcadeitalia.net/dettaglio_mame.php?game_name=samsho4) | `samsho4.zip` | 무대 10곳, BGM, 기합·피격 음성 |
 | [사무라이 쇼다운 V 스페셜](https://adb.arcadeitalia.net/dettaglio_mame.php?game_name=samsh5sp) | `samsh5sp.zip` | 무대 12곳과 BGM |
-| [사무라이 쇼다운 64](https://adb.arcadeitalia.net/dettaglio_mame.php?game_name=sams64) | `sams64.zip` | 심판이 유가의 이름을 부르는 음성 |
-| [사무라이 스피리츠 2 아수라참마전](https://adb.arcadeitalia.net/dettaglio_mame.php?game_name=sams64_2) | `sams64_2.zip` | 심판이 아수라·모로즈미의 이름을 부르는 음성 |
 
-사쇼 II·IV의 대전 음성·효과음은 본앱에서 직접 읽거나, 추출앱 1.6에서 **파일로 저장**한 `ngpss2plus-pack.zip`으로 등록할 수 있습니다. 앱에서도 **설정 → 게임 자료·정보 → 필요 ROM 정보**에서 같은 목록을 볼 수 있습니다.
+사쇼 II·IV의 대전 음성·효과음은 본앱에서 직접 읽거나, 추출앱 1.6에서 **파일로 저장**한 `ngpss2plus-pack.zip`으로 등록할 수 있습니다.
+
+**아수라·모로즈미 타이잔·유가·시키의 한국어 호명은 본앱에 들어 있습니다.** 네 이름은 ElevenLabs로 제작한 음성을 사용하므로 사쇼 64와 아수라참마전 ROM은 추가할 필요가 없습니다. R36의 설정 목록에는 두 항목이 남아 있지만, 등록해도 이 네 명의 호명은 같습니다.
 
 ### 이번 판에서 바뀐 점
 
