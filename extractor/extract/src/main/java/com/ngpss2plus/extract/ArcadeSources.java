@@ -28,63 +28,6 @@ final class ArcadeSources {
     private static final String PREFS = "zanshim-arcade-sources";
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, 0); }
 
-    static void rememberFile(Context c, int index, File file) throws IOException {
-        File root = Environment.getExternalStorageDirectory().getCanonicalFile();
-        File real = file.getCanonicalFile();
-        if (!real.toPath().startsWith(root.toPath()) || !real.isFile()) throw new IOException("file unavailable");
-        String display = MediaIdentity.display(index, file.getName());
-        String id = UUID.nameUUIDFromBytes((index + "/" + real.getPath()).getBytes(StandardCharsets.UTF_8)).toString();
-        Uri uri = Uri.parse("content://" + PackProvider.AUTHORITY).buildUpon()
-                .appendPath("arcade").appendPath(id).appendPath(display).build();
-        if (uri.toString().equals(prefs(c).getString("selected-" + index, null))
-                && real.getPath().equals(prefs(c).getString("file-" + id, null))) return;
-        if (!prefs(c).edit().putString("file-" + id, real.getPath()).putString("name-" + id, display)
-                .putString("selected-" + index, uri.toString()).commit()) throw new IOException("registration unavailable");
-    }
-
-    static void rememberDocument(Context c, int index, Uri document, String name) throws IOException {
-        String display = MediaIdentity.display(index, name);
-        if (!display.equalsIgnoreCase(name) && index != MediaIdentity.BASE) {
-            String id = UUID.nameUUIDFromBytes((index + "/" + document).getBytes(StandardCharsets.UTF_8)).toString();
-            Uri alias = Uri.parse("content://" + PackProvider.AUTHORITY).buildUpon()
-                    .appendPath("arcade").appendPath(id).appendPath(display).build();
-            if (!prefs(c).edit().putString("doc-" + id, document.toString()).putString("name-" + id, display)
-                    .putString("selected-" + index, alias.toString()).commit()) throw new IOException("registration unavailable");
-            return;
-        }
-        if (document.toString().equals(prefs(c).getString("selected-" + index, null))) return;
-        if (!prefs(c).edit().putString("selected-" + index, document.toString()).commit())
-            throw new IOException("registration unavailable");
-    }
-
-    static ArrayList<Uri> selected(Context c) {
-        ArrayList<Uri> out = new ArrayList<>();
-        for (int i = 0; i < FILES.length; i++) {
-            String value = prefs(c).getString("selected-" + i, null);
-            if (value != null) out.add(Uri.parse(value));
-        }
-        return out;
-    }
-
-    static boolean selected(Context c, int index) {
-        return prefs(c).contains("selected-" + index);
-    }
-
-    static ArrayList<Uri> readable(Context c, int matches) {
-        ArrayList<Uri> out = new ArrayList<>();
-        for (int i = 0; i < FILES.length; i++) {
-            if ((matches & (1 << i)) == 0) continue;
-            String value = prefs(c).getString("selected-" + i, null);
-            if (value == null) continue;
-            Uri uri = Uri.parse(value);
-            try (ParcelFileDescriptor fd = c.getContentResolver().openFileDescriptor(uri, "r")) {
-                if (fd != null) { out.add(uri); continue; }
-            } catch (IOException | SecurityException unavailable) { }
-            prefs(c).edit().remove("selected-" + i).apply();
-        }
-        return out;
-    }
-
     static boolean isDeviceUri(Uri uri) {
         List<String> segments = uri.getPathSegments();
         return PackProvider.AUTHORITY.equals(uri.getAuthority()) && segments.size() == 3

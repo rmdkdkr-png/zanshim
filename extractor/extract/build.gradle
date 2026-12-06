@@ -1,18 +1,5 @@
 plugins { id 'com.android.application' }
 
-// NGP SS2 Plus 추출(따로 된 앱): 사용자 폰의 원본 롬(NGP 원본 · 네오지오 세트)으로 팩을 만들어 본 앱(com.ngpss2plus)에 넘긴다.
-// 롬·롬에서 나온 자료는 APK 에 없다. 권한은 «ROM 스캔»의 저장소 읽기 둘만 · 네트워크 없음 · 새 의존성 없음(AndroidX 도 안 씀).
-// 롬 찾기는 본 앱의 Archives(zip·7z 읽기)·RomIdentity(원본 md5 표)를 고치지 않고 그 두 파일만 빌드 때 build/generated 로
-// 모아 함께 컴파일한다(본 앱 소스 폴더 전체를 붙이면 앱 코드가 다 딸려 온다).
-def sharedJava = layout.buildDirectory.dir('generated/shared-java')
-tasks.register('prepareSharedJava', Sync) {
-    from('../app/src/main/java') {
-        include 'com/ngpss2plus/pocketcore/Archives.java', 'com/ngpss2plus/pocketcore/RomIdentity.java'
-    }
-    into(sharedJava)
-}
-tasks.named('preBuild').configure { dependsOn('prepareSharedJava') }
-
 android {
     namespace 'com.ngpss2plus.extract'
     compileSdk 34
@@ -21,11 +8,10 @@ android {
         applicationId 'com.ngpss2plus.extract'
         minSdk 26
         targetSdk 34
-        versionCode 11
-        versionName '1.10'
+        versionCode 12
+        versionName '1.11'
     }
 
-    sourceSets.main.java.srcDirs += sharedJava.get().asFile
 
     buildTypes {
         release { minifyEnabled false }
