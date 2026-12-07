@@ -2,7 +2,7 @@
 
 | 구성요소 | 적용 범위와 자료 |
 | --- | --- |
-| 게임 코어 | 수정한 Beetle NeoPop·Mednafen과 잔심의 게임 처리가 들어갑니다. 원래 고지와 변경 소스, 네이티브·Java 빌드 절차는 본앱과 함께 제공합니다. [GPL 전문](LICENSES/GPL-2.0.txt) · [R39 대응 소스](https://github.com/rmdkdkr-png/zanshim/releases/download/r39/zanshim-r39-player-source.zip) |
+| 게임 코어 | 수정한 Beetle NeoPop·Mednafen과 잔심의 게임 처리가 들어갑니다. 원래 고지와 변경 소스, 네이티브·Java 빌드 절차는 본앱과 함께 제공합니다. [GPL 전문](LICENSES/GPL-2.0.txt) · [R39 대응 소스](https://github.com/rmdkdkr-png/zanshim/releases/download/r39.1/zanshim-r39.1-player-source.zip) |
 | 오디오 및 공통 라이브러리 | Blip_Buffer와 T6W28은 LGPL-2.1 이상, Stereo_Buffer는 GPL-2.0 이상, libretro-common은 파일별 MIT 고지를 따릅니다. [LGPL 전문](LICENSES/LGPL-2.1.txt) |
 | 화면 필터와 Vorbis | Hyllian의 xBR, Lior Halphon의 OmniScale 및 Sean Barrett의 stb_vorbis를 사용합니다. [xBR](LICENSES/Hyllian-MIT.txt) · [OmniScale](LICENSES/Lior-Halphon-MIT.txt) · [stb_vorbis](LICENSES/stb_vorbis.txt) |
 | 제로 스페셜 음원·무대 | R39은 MAME 0.266의 BSD-3-Clause 원전에서 CMC50 M1·PCM2 음원 변환기를 만들었습니다. 아케이드 무대 그래픽을 읽는 CMC50 표에도 별도 BSD 고지가 있습니다. S. Smith, David Haywood, Fabio Priuli의 고지와 해당 원전 주소를 동봉합니다. [음원](LICENSES/SS5-AUDIO-LICENSE.txt) · [무대](LICENSES/SS5-CMC-LICENSE.txt) |
